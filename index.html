@@ -224,7 +224,7 @@
         </div>
       </header>
 
-      <main class="p-6 max-w-7xl w-full mx-auto space-y-6">
+      <main class="p-4 sm:p-6 w-full space-y-6">
         <!-- VIEW 1: VISÃO GERAL -->
         <section id="view-overview" class="view-section space-y-6">
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -472,19 +472,19 @@
         </section>
 
         <!-- VIEW 5: MATRIZ TREINAMENTO X ETAPA (GERENCIAL E ADM) -->
-        <section id="view-matriz" class="view-section hidden">
-          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-            <div class="flex items-center justify-between gap-2 mb-4">
+        <section id="view-matriz" class="view-section hidden w-full">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs w-full">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
                 <h3 class="text-base font-bold text-slate-900">Matriz Treinamento × Etapa (CADASTRO 2)</h3>
                 <p class="text-xs text-slate-500">Clique nas células para marcar ou desmarcar <strong>X</strong> nos postos.</p>
               </div>
               <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">Gerencial / ADM</span>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-sm">
+            <div class="overflow-x-auto w-full border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr id="matriz-thead-row" class="border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 bg-slate-50"></tr>
+                  <tr id="matriz-thead-row" class="border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 bg-slate-50"></tr>
                 </thead>
                 <tbody id="matriz-tbody" class="divide-y divide-slate-100"></tbody>
               </table>
@@ -2283,7 +2283,7 @@
       const etapas = appData.etapas.filter(e => e.ativo);
       const treinos = appData.treinamentos.filter(t => !t.obsoleto);
 
-      thead.innerHTML = `<th class="py-3 px-3.5">Treinamento</th>` + etapas.map(e => `<th class="py-3 px-3.5 text-center">${escapeHTML(e.nome)}</th>`).join('');
+      thead.innerHTML = `<th class="py-3 px-3.5 sticky left-0 z-20 bg-slate-50 border-r border-slate-200 min-w-[260px] max-w-[340px]">Treinamento</th>` + etapas.map(e => `<th class="py-3 px-2.5 text-center min-w-[96px] leading-tight">${escapeHTML(e.nome)}</th>`).join('');
 
       if (!treinos.length || !etapas.length) {
         tbody.innerHTML = `<tr><td colspan="${Math.max(2, etapas.length + 1)}" class="text-center text-slate-500 py-5">Cadastre treinamentos e etapas em Pré-Cadastro Mestre para usar a Matriz.</td></tr>`;
@@ -2291,11 +2291,13 @@
       }
 
       tbody.innerHTML = treinos.map(t => `
-        <tr>
-          <td class="py-3 px-3.5 text-slate-800"><strong>${escapeHTML(t.codigo)}</strong> — ${escapeHTML(t.descricao)}</td>
+        <tr class="hover:bg-slate-50/70">
+          <td class="py-2.5 px-3.5 text-slate-800 sticky left-0 z-10 bg-white border-r border-slate-200 min-w-[260px] max-w-[340px]">
+            <span class="font-extrabold text-blue-700">${escapeHTML(t.codigo)}</span> — <span>${escapeHTML(t.descricao)}</span>
+          </td>
           ${etapas.map(e => {
             const marked = Boolean(appData.matriz[`${t.id}_${e.id}`]);
-            return `<td class="py-3 px-3.5 text-center"><button type="button" onclick="toggleMatrizCell('${t.id}', '${e.id}')" class="min-w-9 px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition ${marked ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}">${marked ? 'X' : '·'}</button></td>`;
+            return `<td class="py-2.5 px-2 text-center"><button type="button" onclick="toggleMatrizCell('${t.id}', '${e.id}')" class="min-w-9 px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition ${marked ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}">${marked ? 'X' : '·'}</button></td>`;
           }).join('')}
         </tr>`).join('');
     }
