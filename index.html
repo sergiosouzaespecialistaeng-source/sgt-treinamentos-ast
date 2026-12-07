@@ -205,23 +205,11 @@
           <i class="fa-solid fa-layer-group"></i>
         </div>
         <div>
-          <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Portal Integrado AST</div>
-          <div class="text-sm font-extrabold">
-            <span id="hub-user-name">Consulta Livre</span>
-            <span id="hub-user-role-badge" class="ml-2 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-700 text-slate-200">Abertura direta • Senha por módulo</span>
-          </div>
+          <div class="text-sm font-extrabold tracking-wide text-white">PORTAL INTEGRADO REV1.0</div>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <span id="hub-storage-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 flex items-center gap-1.5">
-          <i class="fa-solid fa-database"></i>
-          <span>Sincronizado</span>
-        </span>
-        <button type="button" id="hub-users-btn" onclick="requestAccess('admin', () => enterModule('treinamentos', 'usuarios'), 'Usuários & Senhas (ADM)', 'Acesso exclusivo do administrador para gerenciar usuários e senhas.')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 transition flex items-center gap-1.5">
-          <i class="fa-solid fa-users-gear"></i>
-          <span>Usuários & Senhas (ADM)</span>
-        </button>
         <button type="button" id="hub-lock-btn" onclick="logoutApp()" class="hidden px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-700 text-slate-200 hover:bg-slate-600 transition flex items-center gap-1.5">
           <i class="fa-solid fa-lock text-amber-400"></i>
           <span>Bloquear / Trocar Usuário</span>
@@ -231,11 +219,7 @@
 
     <div class="max-w-5xl w-full mx-auto my-8">
       <div class="text-center mb-8">
-        <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-400/30">
-          Acesso Direto • Senha Solicitada por Módulo
-        </span>
-        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-3">Qual sistema deseja acessar agora?</h2>
-        <p class="text-xs sm:text-sm text-slate-400 mt-1.5">A abertura do portal é livre para consulta; a senha é solicitada apenas ao entrar em cada módulo ou realizar operações restritas.</p>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white">Qual sistema deseja acessar agora?</h2>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -246,7 +230,7 @@
               <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-700 text-white flex items-center justify-center text-2xl shadow-lg shadow-indigo-600/30 group-hover:scale-105 transition">
                 <i class="fa-solid fa-triangle-exclamation"></i>
               </div>
-              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800"><i class="fa-solid fa-lock mr-1"></i>REV2 • AST</span>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800"><i class="fa-solid fa-lock mr-1"></i>REV2</span>
             </div>
             <h3 class="text-xl font-extrabold text-slate-900 group-hover:text-indigo-700 transition">Controle de Ocorrências</h3>
             <p class="text-xs text-slate-500 mt-2 leading-relaxed">
@@ -285,7 +269,7 @@
               <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white flex items-center justify-center text-2xl shadow-lg shadow-blue-600/30 group-hover:scale-105 transition">
                 <i class="fa-solid fa-graduation-cap"></i>
               </div>
-              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800">CÓD. 1997 • REV6</span>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800">REV6</span>
             </div>
             <h3 class="text-xl font-extrabold text-slate-900 group-hover:text-blue-700 transition">Gestão de Treinamentos</h3>
             <p class="text-xs text-slate-500 mt-2 leading-relaxed">
@@ -320,7 +304,7 @@
     </div>
 
     <div class="max-w-5xl w-full mx-auto text-center text-[11px] text-slate-500">
-      Portal Integrado AST • Engenharia & Qualidade • Sincronização Unificada
+      PORTAL INTEGRADO REV1.0
     </div>
   </div>
 
@@ -2114,12 +2098,8 @@
       document.getElementById('portal-hub-screen').classList.remove('hidden');
 
       if (currentSessionUser) {
-        document.getElementById('hub-user-name').textContent = currentSessionUser.username;
-        document.getElementById('hub-user-role-badge').textContent = getRoleLabel(currentSessionUser.role);
         document.getElementById('hub-lock-btn').classList.remove('hidden');
       } else {
-        document.getElementById('hub-user-name').textContent = 'Consulta Livre';
-        document.getElementById('hub-user-role-badge').textContent = 'Abertura direta • Senha por módulo';
         document.getElementById('hub-lock-btn').classList.add('hidden');
       }
 
