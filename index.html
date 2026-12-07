@@ -682,142 +682,15 @@
           <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
             <div class="flex items-center justify-between gap-2 mb-4">
               <div>
-                <h3 class="text-base font-bold text-slate-900">Criar Novo Usuário</h3>
-                <p class="text-xs text-slate-500">Somente o ADM pode criar, alterar senhas ou excluir usuários do sistema.</p>
-              </div>
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 flex items-center gap-1">
-                <i class="fa-solid fa-shield-halved"></i> Exclusivo ADM
-              </span>
-            </div>
-
-            <form onsubmit="handleCreateUser(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label for="new-user-login" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Login do Usuário *</label>
-                <input type="text" id="new-user-login" required placeholder="EX.: OPERACAO01 OU GESTOR_AST" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-              </div>
-              <div>
-                <label for="new-user-role" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Perfil de Acesso *</label>
-                <select id="new-user-role" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
-                  <option value="readonly">Somente Leitura (Visualização sem alterar)</option>
-                  <option value="manager">Gerencial (Ativar, desativar e criar cadastros)</option>
-                  <option value="admin">ADM (Controle total, editar, excluir, zerar e usuários)</option>
-                </select>
-              </div>
-              <div>
-                <label for="new-user-pass" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Senha Inicial (mín. 4 caracteres) *</label>
-                <input type="password" id="new-user-pass" required minlength="4" placeholder="Defina uma senha..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-              </div>
-              <div class="md:col-span-3 flex justify-end">
-                <button type="submit" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition flex items-center gap-1.5">
-                  <i class="fa-solid fa-user-plus"></i> Criar Usuário
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-            <h3 class="text-base font-bold text-slate-900 mb-3">Usuários Cadastrados & Controle de Senhas</h3>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr class="border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 bg-slate-50">
-                    <th class="py-3 px-3.5">Usuário</th>
-                    <th class="py-3 px-3.5">Perfil de Acesso</th>
-                    <th class="py-3 px-3.5">Criado em</th>
-                    <th class="py-3 px-3.5 text-right">Controle de Senha / Exclusão</th>
-                  </tr>
-                </thead>
-                <tbody id="usuarios-tbody" class="divide-y divide-slate-100"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-      </main>
-    </div>
-  </div>
-
-  <!-- INTEGRAÇÃO COM NUVEM FIREBASE + SERVIDOR DE REDE AST + FALLBACK LOCAL -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    const DEFAULT_ADMIN_USER = 'ADM';
-    const DEFAULT_ADMIN_PASS = 'ADMIN123';
-    const LOCAL_FALLBACK_KEY = 'sgt_cod1997_rev6_cache_v1';
-
-    let currentSessionUser = null;
-    let storageMode = 'local'; // 'netserver' | 'cloud' | 'local'
-    let lastKnownUpdatedAt = '';
-    let isSyncingFromRemote = false;
-    let currentEditContext = null;
-
-    let db = null;
-    let auth = null;
-    let cloudDocRef = null;
-
-    // Configuração do projeto Firebase ("Treinamentos-AST") para sincronização na nuvem
-    const EMBEDDED_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyDbymY0k50hVxoP4NgQQ53pbeVI1rGuzwg",
-      authDomain: "treinamentos-ast.firebaseapp.com",
-      projectId: "treinamentos-ast",
-      storageBucket: "treinamentos-ast.firebasestorage.app",
-      messagingSenderId: "753739222197",
-      appId: "1:753739222197:web:332d591ce15e8242e802fc",
-      measurementId: "G-GDN0B2PETE"
-    };
-
-    function getRelativeDateISO(daysOffset = 0) {
-      const d = new Date();
-      d.setDate(d.getDate() + daysOffset);
-      return d.toISOString().split('T')[0];
-    }
-
-    function escapeHTML(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function renderMaterialLink(val) {
-      const text = String(val || '').trim();
-      if (!text) return '-';
-      const safe = escapeHTML(text);
-      if (/^https?:\/\//i.test(text)) {
-        return `<a href="${safe}" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline hover:text-blue-800 font-semibold break-all"><i class="fa-solid fa-up-right-from-square mr-1 text-[10px]"></i>Abrir Material</a>`;
-      }
-      return `<span class="text-slate-700 break-all">${safe}</span>`;
-    }
-
-    async function hashPassword(password) {
-      try {
-        if (window.crypto && window.crypto.subtle) {
-          const enc = new TextEncoder().encode(password);
-          const buf = await window.crypto.subtle.digest('SHA-256', enc);
-          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-        }
-      } catch (err) {
-        console.warn('SubtleCrypto indisponível:', err);
-      }
-      let h = 2166136261;
-      for (let i = 0; i < password.length; i++) {
-        h ^= password.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-      }
-      return 'fb_' + (h >>> 0).toString(16);
-    }
-
-    // Base inicial com cadastros base (Tipos, Referências Macro e Etapas/Postos) já preenchidos
+    // Base inicial com cadastros base e dados da planilha REV6 já preenchidos segundo as regras atuais
     function getZeroedData() {
       return {
         users: [],
         tipos: [
           { id: 't1', sigla: 'IN', nome: 'INTEGRAÇÃO', obrigatorio: true },
           { id: 't2', sigla: 'CR', nome: 'COMPLEMENTO / REVISÃO', obrigatorio: false },
-          { id: 't3', sigla: 'RC', nome: 'RECICLAGEM NORMATIVA', obrigatorio: true }
+          { id: 't3', sigla: 'RC', nome: 'RECICLAGEM NORMATIVA', obrigatorio: true },
+          { id: 't4', sigla: 'OP', nome: 'OPERACIONAL / TÉCNICO', obrigatorio: true }
         ],
         referencias: [
           { id: 'r1', nome: 'SEGURANÇA NO TRABALHO' },
@@ -826,7 +699,78 @@
           { id: 'r4', nome: 'INSPEÇÃO E QUALIDADE' },
           { id: 'r5', nome: 'NOVOS PRODUTOS' }
         ],
-        treinamentos: [],
+        treinamentos: [
+          {
+            id: 'tr_rev6_1',
+            sequencial: 1,
+            codigo: 'IN-1',
+            tipoId: 't1',
+            refId: 'r1',
+            descricao: 'SEGURANÇA NO TRABALHO - POLIMENTO DE DISPLAY - NR12',
+            complemento: 'INST-2',
+            documento: 'IT-SMT-019',
+            linkMaterial: 'https://sharepoint.ast.local/treinamentos/INST-2',
+            validadeDias: 365,
+            setor: 'SESMT',
+            obsoleto: false
+          },
+          {
+            id: 'tr_rev6_2',
+            sequencial: 1,
+            codigo: 'OP-1',
+            tipoId: 't4',
+            refId: 'r2',
+            descricao: 'PROCESSO OPERACIONAL - DEFINIÇÕES OPERACIONAIS DE PÓS-VENDAS',
+            complemento: 'INPO-2',
+            documento: 'IT-PO-002',
+            linkMaterial: 'https://sharepoint.ast.local/treinamentos/INPO-2',
+            validadeDias: 'NA',
+            setor: 'OPERAÇÕES',
+            obsoleto: false
+          },
+          {
+            id: 'tr_rev6_3',
+            sequencial: 2,
+            codigo: 'OP-2',
+            tipoId: 't4',
+            refId: 'r4',
+            descricao: 'PLANO DE INSPEÇÃO VISUAL E QUALIDADE DE SERVIÇO',
+            complemento: 'INPO-3',
+            documento: 'FQ-QUA-011',
+            linkMaterial: 'https://sharepoint.ast.local/treinamentos/INPO-3',
+            validadeDias: 180,
+            setor: 'QUALIDADE',
+            obsoleto: false
+          },
+          {
+            id: 'tr_rev6_4',
+            sequencial: 1,
+            codigo: 'CR-1',
+            tipoId: 't2',
+            refId: 'r2',
+            descricao: 'EMBALAGEM DE REVERSA, RMA E EXPEDIÇÃO CF',
+            complemento: 'INPO-5',
+            documento: 'FQ-EDA-027',
+            linkMaterial: 'https://sharepoint.ast.local/treinamentos/INPO-5',
+            validadeDias: 365,
+            setor: 'EXPEDIÇÃO',
+            obsoleto: false
+          },
+          {
+            id: 'tr_rev6_5',
+            sequencial: 1,
+            codigo: 'RC-1',
+            tipoId: 't3',
+            refId: 'r3',
+            descricao: 'RECICLAGEM NORMATIVA - SISTEMAS, CADASTRO CF E RMA',
+            complemento: 'INST-7',
+            documento: 'FQ-QUA-012',
+            linkMaterial: 'https://sharepoint.ast.local/treinamentos/INST-7',
+            validadeDias: 365,
+            setor: 'TECNOLOGIA',
+            obsoleto: false
+          }
+        ],
         etapas: [
           { id: 'et1', nome: 'DESEMBALAGEM', setor: 'OPERACIONAL', ativo: true },
           { id: 'et2', nome: 'CADASTRO CF', setor: 'OPERACIONAL', ativo: true },
@@ -838,9 +782,65 @@
           { id: 'et8', nome: 'EMBALAGEM DE REVERSA E RMA', setor: 'EXPEDIÇÃO', ativo: true },
           { id: 'et9', nome: 'EMBALAGEM EXPEDIÇÃO CF', setor: 'EXPEDIÇÃO', ativo: true }
         ],
-        colaboradores: [],
-        matriz: {},
-        registros: []
+        colaboradores: [
+          { id: 'c_1', nome: 'COLABORADOR 01 - OPERAÇÃO AST', matricula: '1001', ativo: true },
+          { id: 'c_2', nome: 'COLABORADOR 02 - TÉCNICO AST', matricula: '1002', ativo: true },
+          { id: 'c_3', nome: 'COLABORADOR 03 - QUALIDADE AST', matricula: '1003', ativo: true },
+          { id: 'c_4', nome: 'COLABORADOR 04 - EXPEDIÇÃO AST', matricula: '1004', ativo: true }
+        ],
+        matriz: {
+          'tr_rev6_1_et1': true,
+          'tr_rev6_1_et4': true,
+          'tr_rev6_1_et7': true,
+          'tr_rev6_2_et2': true,
+          'tr_rev6_2_et3': true,
+          'tr_rev6_2_et6': true,
+          'tr_rev6_3_et4': true,
+          'tr_rev6_3_et5': true,
+          'tr_rev6_3_et7': true,
+          'tr_rev6_4_et8': true,
+          'tr_rev6_4_et9': true,
+          'tr_rev6_5_et2': true,
+          'tr_rev6_5_et3': true
+        },
+        registros: [
+          {
+            id: 'reg_rev6_1',
+            dataTermino: getRelativeDateISO(-45),
+            treinamentoId: 'tr_rev6_1',
+            tempo: '02:00:00',
+            material: 'https://sharepoint.ast.local/treinamentos/INST-2',
+            itReferencia: 'IT-SMT-019',
+            colaboradoresIds: ['c_1', 'c_2', 'c_3']
+          },
+          {
+            id: 'reg_rev6_2',
+            dataTermino: getRelativeDateISO(-30),
+            treinamentoId: 'tr_rev6_2',
+            tempo: '01:30:00',
+            material: 'https://sharepoint.ast.local/treinamentos/INPO-2',
+            itReferencia: 'IT-PO-002',
+            colaboradoresIds: ['c_1', 'c_2']
+          },
+          {
+            id: 'reg_rev6_3',
+            dataTermino: getRelativeDateISO(-20),
+            treinamentoId: 'tr_rev6_3',
+            tempo: '01:00:00',
+            material: 'https://sharepoint.ast.local/treinamentos/INPO-3',
+            itReferencia: 'FQ-QUA-011',
+            colaboradoresIds: ['c_2', 'c_3']
+          },
+          {
+            id: 'reg_rev6_4',
+            dataTermino: getRelativeDateISO(-15),
+            treinamentoId: 'tr_rev6_4',
+            tempo: '01:15:00',
+            material: 'https://sharepoint.ast.local/treinamentos/INPO-5',
+            itReferencia: 'FQ-EDA-027',
+            colaboradoresIds: ['c_1', 'c_4']
+          }
+        ]
       };
     }
 
