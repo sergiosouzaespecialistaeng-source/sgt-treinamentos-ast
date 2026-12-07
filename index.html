@@ -174,7 +174,9 @@
         Informe seu usuário e senha para prosseguir com este módulo ou ação.
       </p>
 
-      <form onsubmit="handleAuthModalSubmit(event)" class="mt-4 space-y-3.5">
+      <div id="auth-modal-feedback" class="hidden mt-3 px-3.5 py-2.5 rounded-xl text-xs font-bold border"></div>
+
+      <form onsubmit="handleAuthModalSubmit(event)" class="mt-3.5 space-y-3.5">
         <div>
           <label for="auth-modal-username" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Usuário *</label>
           <input type="text" id="auth-modal-username" required autocomplete="username" placeholder="EX.: ADM, QUALIDADE01, ENG01..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600" />
@@ -187,7 +189,7 @@
           <button type="button" onclick="closeAuthModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
             Cancelar
           </button>
-          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition flex items-center gap-1.5">
+          <button type="submit" id="auth-modal-submit-btn" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition flex items-center gap-1.5">
             <i class="fa-solid fa-unlock-keyhole"></i> Validar Acesso
           </button>
         </div>
@@ -255,10 +257,10 @@
 
           <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
             <span id="hub-oc-perm-label" class="text-[11px] font-bold text-slate-500">Senha exigida ao abrir o módulo</span>
-            <span class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white group-hover:bg-indigo-700 transition flex items-center gap-1.5">
+            <button type="button" onclick="event.stopPropagation(); requestAccess('ocorrencias_module', () => enterModule('ocorrencias'), 'Módulo Controle de Ocorrências (REV2)', 'Informe seu usuário e senha para acessar o módulo de Controle de Ocorrências.')" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center gap-1.5">
               <span>Abrir Ocorrências</span>
               <i class="fa-solid fa-arrow-right"></i>
-            </span>
+            </button>
           </div>
         </div>
 
@@ -269,7 +271,7 @@
               <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white flex items-center justify-center text-2xl shadow-lg shadow-blue-600/30 group-hover:scale-105 transition">
                 <i class="fa-solid fa-graduation-cap"></i>
               </div>
-              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800">REV6</span>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800">CÓD. 1997 • REV6</span>
             </div>
             <h3 class="text-xl font-extrabold text-slate-900 group-hover:text-blue-700 transition">Gestão de Treinamentos</h3>
             <p class="text-xs text-slate-500 mt-2 leading-relaxed">
@@ -294,10 +296,10 @@
 
           <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
             <span id="hub-tr-perm-label" class="text-[11px] font-bold text-emerald-700">Consulta aberta • Senha por módulo</span>
-            <span class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white group-hover:bg-blue-700 transition flex items-center gap-1.5">
+            <button type="button" onclick="event.stopPropagation(); enterModule('treinamentos')" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition flex items-center gap-1.5">
               <span>Abrir Treinamentos</span>
               <i class="fa-solid fa-arrow-right"></i>
-            </span>
+            </button>
           </div>
         </div>
       </div>
@@ -310,171 +312,6 @@
 
   <!-- =========================================================================
        2. APLICAÇÃO PRINCIPAL (SIDEBAR + CONTEÚDO DO MÓDULO ATIVO)
-  ========================================================================= -->
-  <div id="login-screen" class="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl border border-slate-200">
-      <div class="flex items-center gap-3 mb-5">
-        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center text-xl shadow-lg shadow-blue-600/30">
-          <i class="fa-solid fa-layer-group"></i>
-        </div>
-        <div>
-          <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-600">Plataforma Unificada AST</span>
-          <h1 class="text-lg font-extrabold text-slate-900 leading-tight">Treinamentos & Ocorrências</h1>
-        </div>
-      </div>
-
-      <p class="text-xs text-slate-500 mb-5">
-        Entre com seu usuário e senha únicos para acessar os módulos de <strong>Gestão de Treinamentos (REV6)</strong> e <strong>Controle de Ocorrências (REV2)</strong>.
-      </p>
-
-      <form onsubmit="handleAppLogin(event)" class="space-y-4">
-        <div>
-          <label for="login-username" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Usuário *</label>
-          <input type="text" id="login-username" required autocomplete="username" placeholder="DIGITE SEU USUÁRIO..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600" />
-        </div>
-        <div>
-          <label for="login-password" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Senha *</label>
-          <input type="password" id="login-password" required autocomplete="current-password" placeholder="Digite sua senha..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600" />
-        </div>
-        <button type="submit" class="w-full py-3 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 transition flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20">
-          <i class="fa-solid fa-right-to-bracket"></i>
-          <span>Entrar no Portal AST</span>
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- =========================================================================
-       2. PORTAL DE ESCOLHA DO SISTEMA (APÓS LOGIN)
-  ========================================================================= -->
-  <div id="portal-hub-screen" class="hidden min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex flex-col justify-between p-4 sm:p-8">
-    <div class="max-w-5xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 bg-slate-800/80 border border-slate-700 rounded-2xl px-5 py-3.5 text-white">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center">
-          <i class="fa-solid fa-user-shield"></i>
-        </div>
-        <div>
-          <div class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Sessão Conectada</div>
-          <div class="text-sm font-extrabold">
-            <span id="hub-user-name">-</span>
-            <span id="hub-user-role-badge" class="ml-2 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/20 text-blue-300">-</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <span id="hub-storage-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 flex items-center gap-1.5">
-          <i class="fa-solid fa-database"></i>
-          <span>Sincronizado</span>
-        </span>
-        <button type="button" id="hub-users-btn" onclick="enterModule('treinamentos', 'usuarios')" class="hidden px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 transition flex items-center gap-1.5">
-          <i class="fa-solid fa-users-gear"></i>
-          <span>Usuários & Senhas (ADM)</span>
-        </button>
-        <button type="button" onclick="logoutApp()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-700 text-slate-200 hover:bg-slate-600 transition flex items-center gap-1.5">
-          <i class="fa-solid fa-right-from-bracket text-rose-400"></i>
-          <span>Sair</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="max-w-5xl w-full mx-auto my-8">
-      <div class="text-center mb-8">
-        <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-400/30">
-          Selecione o Sistema Operacional
-        </span>
-        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-3">Qual sistema deseja acessar agora?</h2>
-        <p class="text-xs sm:text-sm text-slate-400 mt-1.5">Ambos os sistemas compartilham a mesma base, login e controle de alçadas.</p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- Card 1: Ocorrências REV2 -->
-        <div onclick="enterModule('ocorrencias')" class="group cursor-pointer bg-white rounded-3xl p-7 border-2 border-transparent hover:border-indigo-500 shadow-2xl transition-all flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between gap-2 mb-5">
-              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-700 text-white flex items-center justify-center text-2xl shadow-lg shadow-indigo-600/30 group-hover:scale-105 transition">
-                <i class="fa-solid fa-triangle-exclamation"></i>
-              </div>
-              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800">REV2 • AST</span>
-            </div>
-            <h3 class="text-xl font-extrabold text-slate-900 group-hover:text-indigo-700 transition">Controle de Ocorrências</h3>
-            <p class="text-xs text-slate-500 mt-2 leading-relaxed">
-              Registro e tratativa de ocorrências operacionais e de assistência técnica, dashboards por cliente/modelo/tipo, análise técnica de Engenharia e planos de ação da Qualidade.
-            </p>
-
-            <div class="mt-5 grid grid-cols-3 gap-2 text-center">
-              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <div id="hub-oc-total" class="text-lg font-extrabold text-slate-900">0</div>
-                <div class="text-[10px] font-bold uppercase text-slate-500">Registros</div>
-              </div>
-              <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
-                <div id="hub-oc-aguardando" class="text-lg font-extrabold text-amber-800">0</div>
-                <div class="text-[10px] font-bold uppercase text-amber-700">Aguard. Análise</div>
-              </div>
-              <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                <div id="hub-oc-concluidas" class="text-lg font-extrabold text-emerald-800">0</div>
-                <div class="text-[10px] font-bold uppercase text-emerald-700">Concluídas</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
-            <span id="hub-oc-perm-label" class="text-[11px] font-bold text-slate-500">Alçada: -</span>
-            <span class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white group-hover:bg-indigo-700 transition flex items-center gap-1.5">
-              <span>Abrir Ocorrências</span>
-              <i class="fa-solid fa-arrow-right"></i>
-            </span>
-          </div>
-        </div>
-
-        <!-- Card 2: Gestão de Treinamentos REV6 -->
-        <div onclick="enterModule('treinamentos')" class="group cursor-pointer bg-white rounded-3xl p-7 border-2 border-transparent hover:border-blue-500 shadow-2xl transition-all flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between gap-2 mb-5">
-              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white flex items-center justify-center text-2xl shadow-lg shadow-blue-600/30 group-hover:scale-105 transition">
-                <i class="fa-solid fa-graduation-cap"></i>
-              </div>
-              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800">CÓD. 1997 • REV6</span>
-            </div>
-            <h3 class="text-xl font-extrabold text-slate-900 group-hover:text-blue-700 transition">Gestão de Treinamentos</h3>
-            <p class="text-xs text-slate-500 mt-2 leading-relaxed">
-              Matriz Treinamento × Etapa, controle de validades e alertas de reciclagem (≥90%), aptidão por posto de trabalho, histórico individual e pré-cadastro mestre.
-            </p>
-
-            <div class="mt-5 grid grid-cols-3 gap-2 text-center">
-              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <div id="hub-tr-total" class="text-lg font-extrabold text-slate-900">0</div>
-                <div class="text-[10px] font-bold uppercase text-slate-500">Treinamentos</div>
-              </div>
-              <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200">
-                <div id="hub-tr-colabs" class="text-lg font-extrabold text-blue-800">0</div>
-                <div class="text-[10px] font-bold uppercase text-blue-700">Colaboradores</div>
-              </div>
-              <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                <div id="hub-tr-regs" class="text-lg font-extrabold text-emerald-800">0</div>
-                <div class="text-[10px] font-bold uppercase text-emerald-700">Capacitações</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
-            <span id="hub-tr-perm-label" class="text-[11px] font-bold text-slate-500">Alçada: -</span>
-            <span class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white group-hover:bg-blue-700 transition flex items-center gap-1.5">
-              <span>Abrir Treinamentos</span>
-              <i class="fa-solid fa-arrow-right"></i>
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="max-w-5xl w-full mx-auto text-center text-[11px] text-slate-500">
-      Portal Integrado AST • Engenharia & Qualidade • Sincronização Unificada
-    </div>
-  </div>
-
-  <!-- =========================================================================
-       3. APLICAÇÃO PRINCIPAL (SIDEBAR + CONTEÚDO DO MÓDULO ATIVO)
   ========================================================================= -->
   <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
     <!-- Barra Lateral -->
@@ -1171,11 +1008,11 @@
           <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
-                <h3 class="text-base font-bold text-slate-900">Últimos Registros de Capacitação</h3>
-                <p class="text-xs text-slate-500">Histórico recente de treinamentos realizados.</p>
+                <h3 class="text-base font-bold text-slate-900">Ocorrências Pendentes de Tratativa</h3>
+                <p class="text-xs text-slate-500">Registros aguardando análise de engenharia ou conclusão de plano de ação.</p>
               </div>
-              <button type="button" id="overview-new-reg-btn" onclick="requestAccess('treinamentos_write', () => switchView('registro'), 'Registro de Treinamentos', 'Informe seu usuário e senha para lançar treinamentos realizados.')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition flex items-center gap-1.5">
-                <i class="fa-solid fa-plus"></i> Novo Registro
+              <button type="button" onclick="requestAccess('oc_plano', () => switchView('oc-lista'), 'Registros & Tratativas', 'Informe seu usuário e senha para acessar as tratativas de ocorrências.')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-list-check"></i> Ver Todas
               </button>
             </div>
             <div class="overflow-x-auto">
@@ -1203,18 +1040,36 @@
           <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
-                <h3 class="text-base font-bold text-slate-900">Fila Prioritária — Aguardando Análise / Plano de Ação</h3>
-                <p class="text-xs text-slate-500">Clique em <strong>Tratar / Analisar</strong> para registrar diagnóstico de Engenharia ou Plano de Ação.</p>
+                <h3 class="text-base font-bold text-slate-900">Todas as Ocorrências Registradas</h3>
+                <p id="oc-role-hint" class="text-xs text-slate-500">Consulta livre • Senha solicitada ao editar Análise ou Plano de Ação</p>
               </div>
-              <div class="flex gap-2">
-                <button type="button" id="oc-dash-new-btn" onclick="requestAccess('oc_launch', () => switchView('oc-nova'), 'Lançar Ocorrência', 'Informe a senha de Qualidade ou ADM para lançar ocorrências.')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center gap-1.5">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">Total filtrado: <span id="oc-lista-count">0</span></span>
+                <button type="button" onclick="requestAccess('oc_launch', () => switchView('oc-nova'), 'Lançar Ocorrência', 'Informe a senha de Qualidade ou ADM para lançar ocorrências.')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center gap-1.5">
                   <i class="fa-solid fa-plus"></i> Nova Ocorrência
-                </button>
-                <button type="button" onclick="switchView('oc-lista')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-                  Ver Todas →
                 </button>
               </div>
             </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
+              <input type="text" id="oc-filter-busca" oninput="renderOcLista()" placeholder="BUSCAR PROTOCOLO, OS, SÉRIE, DESCRIÇÃO..." class="lg:col-span-2 px-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white" />
+              <select id="oc-filter-cliente" onchange="renderOcLista()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"></select>
+              <select id="oc-filter-tipo" onchange="renderOcLista()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"></select>
+              <div class="flex gap-2">
+                <select id="oc-filter-status" onchange="renderOcLista()" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+                  <option value="">TODOS OS STATUS</option>
+                  <option value="AGUARDANDO ANALISE">AGUARDANDO ANALISE</option>
+                  <option value="EM ANALISE ENGENHARIA">EM ANALISE ENGENHARIA</option>
+                  <option value="PLANO DE ACAO EM ANDAMENTO">PLANO DE ACAO EM ANDAMENTO</option>
+                  <option value="AGUARDANDO VALIDACAO QUALIDADE">AGUARDANDO VALIDACAO QUALIDADE</option>
+                  <option value="CONCLUIDO">CONCLUIDO</option>
+                </select>
+                <button type="button" onclick="resetOcFilters()" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition" title="Limpar filtros">
+                  <i class="fa-solid fa-rotate-left"></i>
+                </button>
+              </div>
+            </div>
+
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-xs">
                 <thead>
@@ -1476,24 +1331,32 @@
       if (!userRecord) return false;
       const plainInput = String(rawPassword ?? '');
       const upperInput = plainInput.toUpperCase();
+      const trimmedInput = plainInput.trim();
+      const trimmedUpperInput = trimmedInput.toUpperCase();
 
-      const candidateHashes = await Promise.all([
-        hashPassword(plainInput),
-        hashPassword(upperInput)
-      ]);
+      const variants = Array.from(new Set([
+        plainInput,
+        upperInput,
+        trimmedInput,
+        trimmedUpperInput
+      ])).filter(v => v.length > 0);
+
+      const candidateHashes = await Promise.all(variants.map(v => hashPassword(v)));
 
       if (userRecord.passwordHash && candidateHashes.includes(userRecord.passwordHash)) {
         return true;
       }
 
-      // Garante acesso de emergência/padrão da conta raiz ADM com ADMIN123
+      // Garante acesso padrão da conta raiz ADM com ADMIN123 (mesmo se a base antiga tinha outro hash ou senha)
       if (
-        (userRecord.isRootAdmin || String(userRecord.username || '').trim().toUpperCase() === DEFAULT_ADMIN_USER) &&
-        upperInput === DEFAULT_ADMIN_PASS
+        userRecord.isRootAdmin ||
+        String(userRecord.username || '').trim().toUpperCase() === DEFAULT_ADMIN_USER
       ) {
-        userRecord.passwordHash = await hashPassword(DEFAULT_ADMIN_PASS);
-        await saveData();
-        return true;
+        if (variants.includes(DEFAULT_ADMIN_PASS) || variants.includes(DEFAULT_ADMIN_PASS.toLowerCase())) {
+          userRecord.passwordHash = await hashPassword(DEFAULT_ADMIN_PASS);
+          try { await saveData(); } catch (_) {}
+          return true;
+        }
       }
 
       return false;
@@ -2000,50 +1863,61 @@
       }
     }
 
-    function isAdminUser() {
-      return currentSessionUser && currentSessionUser.role === 'admin';
+    function isAdminUser(user = currentSessionUser) {
+      return Boolean(user && user.role === 'admin');
     }
 
-    // Permissões Treinamentos
-    function canWriteTreinamentos() {
-      return currentSessionUser && ['admin', 'manager', 'qualidade', 'engenharia'].includes(currentSessionUser.role);
+    function canWriteTreinamentos(user = currentSessionUser) {
+      return Boolean(user && (user.role === 'admin' || user.role === 'manager' || user.role === 'qualidade' || user.role === 'engenharia'));
     }
 
-    // Permissões Ocorrências
-    function canLaunchOcorrencia() {
-      return currentSessionUser && ['admin', 'qualidade'].includes(currentSessionUser.role);
-    }
-    function canEditEngenhariaOc() {
-      return currentSessionUser && ['admin', 'engenharia'].includes(currentSessionUser.role);
-    }
-    function canEditPlanoAcaoOc() {
-      return currentSessionUser && ['admin', 'qualidade', 'engenharia'].includes(currentSessionUser.role);
-    }
-    function canManageOcLists() {
-      return currentSessionUser && ['admin', 'qualidade', 'engenharia'].includes(currentSessionUser.role);
+    function canLaunchOcorrencia(user = currentSessionUser) {
+      return Boolean(user && (user.role === 'admin' || user.role === 'qualidade'));
     }
 
-    function hasPermissionForScope(scope, userObj = currentSessionUser) {
-      if (!userObj) return false;
-      const role = userObj.role;
-      if (role === 'admin') return true;
+    function canEditEngenhariaOc(user = currentSessionUser) {
+      return Boolean(user && (user.role === 'admin' || user.role === 'engenharia'));
+    }
+
+    function canEditPlanoAcaoOc(user = currentSessionUser) {
+      return Boolean(user && (user.role === 'admin' || user.role === 'qualidade' || user.role === 'engenharia'));
+    }
+
+    function canManageOcLists(user = currentSessionUser) {
+      return Boolean(user && (user.role === 'admin' || user.role === 'qualidade' || user.role === 'engenharia'));
+    }
+
+    function hasPermissionForScope(scope, user = currentSessionUser) {
+      if (!user) return false;
       switch (scope) {
         case 'admin':
-          return role === 'admin';
-        case 'ocorrencias_module':
-          return ['admin', 'qualidade', 'engenharia', 'manager', 'readonly'].includes(role);
+          return isAdminUser(user);
         case 'treinamentos_write':
-          return ['admin', 'manager', 'qualidade', 'engenharia'].includes(role);
-        case 'oc_launch':
-          return ['admin', 'qualidade'].includes(role);
-        case 'oc_lists':
+          return canWriteTreinamentos(user);
+        case 'ocorrencias_module':
         case 'oc_plano':
-          return ['admin', 'qualidade', 'engenharia'].includes(role);
-        case 'oc_eng':
-          return ['admin', 'engenharia'].includes(role);
+          return Boolean(user.role);
+        case 'oc_launch':
+          return canLaunchOcorrencia(user);
+        case 'oc_lists':
+          return canManageOcLists(user);
         default:
           return true;
       }
+    }
+
+    function setAuthFeedback(message, type = 'error') {
+      const box = document.getElementById('auth-modal-feedback');
+      if (!box) return;
+      if (!message) {
+        box.className = 'hidden mt-3 px-3.5 py-2.5 rounded-xl text-xs font-bold border';
+        box.textContent = '';
+        return;
+      }
+      box.className = type === 'success'
+        ? 'mt-3 px-3.5 py-2.5 rounded-xl text-xs font-bold border bg-emerald-50 text-emerald-800 border-emerald-200'
+        : 'mt-3 px-3.5 py-2.5 rounded-xl text-xs font-bold border bg-rose-50 text-rose-800 border-rose-200';
+      box.textContent = message;
     }
 
     /* =========================================================================
@@ -2056,6 +1930,7 @@
       }
 
       pendingAuthRequest = { scope, onGranted };
+      setAuthFeedback('');
       document.getElementById('auth-modal-scope').textContent = currentSessionUser
         ? `SESSÃO ATUAL: ${currentSessionUser.username} (${getRoleLabel(currentSessionUser.role)})`
         : 'ACESSO RESTRITO DO MÓDULO';
@@ -2064,62 +1939,94 @@
 
       const userInput = document.getElementById('auth-modal-username');
       const passInput = document.getElementById('auth-modal-password');
-      userInput.value = currentSessionUser ? currentSessionUser.username : '';
+      userInput.value = currentSessionUser ? currentSessionUser.username : 'ADM';
       passInput.value = '';
       document.getElementById('auth-modal').classList.remove('hidden');
       setTimeout(() => {
-        if (userInput.value) passInput.focus();
-        else userInput.focus();
+        passInput.focus();
       }, 30);
     };
 
     window.closeAuthModal = function() {
       pendingAuthRequest = null;
+      setAuthFeedback('');
       document.getElementById('auth-modal').classList.add('hidden');
     };
 
     window.handleAuthModalSubmit = async function(e) {
       e.preventDefault();
-      await ensureDefaultAdminAccount(appData);
-      const usernameInput = document.getElementById('auth-modal-username').value.trim().toUpperCase();
-      const passwordInput = document.getElementById('auth-modal-password').value;
+      const submitBtn = document.getElementById('auth-modal-submit-btn');
+      if (submitBtn) submitBtn.disabled = true;
 
-      const userRecord = appData.users.find(u => String(u.username || '').trim().toUpperCase() === usernameInput);
-      if (!userRecord) {
-        showToast('Usuário não encontrado. Solicite criação ao ADM.', 'error');
-        return;
-      }
+      try {
+        setAuthFeedback('');
+        await ensureDefaultAdminAccount(appData);
 
-      const passwordOk = await verifyUserPassword(userRecord, passwordInput);
-      if (!passwordOk) {
-        showToast('Senha incorreta. Para a conta ADM, a senha padrão é ADMIN123.', 'error');
-        return;
-      }
+        const usernameInput = document.getElementById('auth-modal-username').value.trim().toUpperCase();
+        const passwordInput = document.getElementById('auth-modal-password').value;
 
-      const candidateUser = {
-        id: userRecord.id,
-        username: userRecord.username,
-        role: userRecord.role
-      };
+        let userRecord = appData.users.find(u => String(u.username || '').trim().toUpperCase() === usernameInput);
 
-      const req = pendingAuthRequest;
-      if (req && !hasPermissionForScope(req.scope, candidateUser)) {
-        showToast(`O perfil "${getRoleLabel(candidateUser.role)}" não possui alçada para esta ação.`, 'error');
-        return;
-      }
+        // Fallback de segurança para garantir que a conta ADM sempre exista
+        if (!userRecord && usernameInput === DEFAULT_ADMIN_USER) {
+          const defaultHash = await hashPassword(DEFAULT_ADMIN_PASS);
+          userRecord = {
+            id: 'usr_adm_root',
+            username: DEFAULT_ADMIN_USER,
+            role: 'admin',
+            passwordHash: defaultHash,
+            createdAt: getRelativeDateISO(0),
+            isRootAdmin: true
+          };
+          appData.users.unshift(userRecord);
+        }
 
-      currentSessionUser = candidateUser;
-      document.getElementById('auth-modal-password').value = '';
-      closeAuthModal();
-      applyRolePermissionsUI();
-      showToast(`Acesso liberado para ${currentSessionUser.username}!`, 'success');
+        if (!userRecord) {
+          setAuthFeedback(`Usuário "${usernameInput}" não encontrado. Use ADM (senha padrão: ADMIN123) ou crie o usuário na tela de Usuários.`, 'error');
+          showToast('Usuário não encontrado.', 'error');
+          return;
+        }
 
-      if (req && typeof req.onGranted === 'function') {
-        const callback = req.onGranted;
+        const passwordOk = await verifyUserPassword(userRecord, passwordInput);
+        if (!passwordOk) {
+          setAuthFeedback('Senha incorreta. Para a conta ADM, a senha padrão é ADMIN123.', 'error');
+          showToast('Senha incorreta.', 'error');
+          return;
+        }
+
+        const candidateUser = {
+          id: userRecord.id,
+          username: userRecord.username,
+          role: userRecord.role
+        };
+
+        const req = pendingAuthRequest;
+        if (req && !hasPermissionForScope(req.scope, candidateUser)) {
+          setAuthFeedback(`O perfil "${getRoleLabel(candidateUser.role)}" não possui alçada para esta ação.`, 'error');
+          showToast(`Perfil sem permissão para esta ação.`, 'error');
+          return;
+        }
+
+        currentSessionUser = candidateUser;
+        const callback = req && typeof req.onGranted === 'function' ? req.onGranted : null;
         pendingAuthRequest = null;
-        callback();
-      } else {
-        showPortalHub();
+
+        document.getElementById('auth-modal-password').value = '';
+        setAuthFeedback('');
+        document.getElementById('auth-modal').classList.add('hidden');
+        applyRolePermissionsUI();
+        showToast(`Acesso liberado para ${currentSessionUser.username}!`, 'success');
+
+        if (callback) {
+          callback();
+        } else {
+          showPortalHub();
+        }
+      } catch (err) {
+        console.error('Erro na autenticação:', err);
+        setAuthFeedback('Ocorreu um erro ao validar o acesso. Tente novamente.', 'error');
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
     };
 
