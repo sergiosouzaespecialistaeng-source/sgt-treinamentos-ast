@@ -2112,11 +2112,14 @@
       document.getElementById('auth-modal-password').value = '';
       closeAuthModal();
       applyRolePermissionsUI();
-      showPortalHub();
       showToast(`Acesso liberado para ${currentSessionUser.username}!`, 'success');
 
       if (req && typeof req.onGranted === 'function') {
-        req.onGranted();
+        const callback = req.onGranted;
+        pendingAuthRequest = null;
+        callback();
+      } else {
+        showPortalHub();
       }
     };
 
