@@ -1459,7 +1459,7 @@
 
     async function hashPassword(password) {
       const text = String(password ?? '');
-      if (window.crypto && window.crypto.subtle) {
+      if (window.crypto && window.crypto.subtle && window.isSecureContext) {
         const enc = new TextEncoder().encode(text);
         const buf = await window.crypto.subtle.digest('SHA-256', enc);
         return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -1470,6 +1470,33 @@
         h |= 0;
       }
       return 'fallback_' + Math.abs(h).toString(16);
+    }
+
+    async function verifyUserPassword(userRecord, rawPassword) {
+      if (!userRecord) return false;
+      const plainInput = String(rawPassword ?? '');
+      const upperInput = plainInput.toUpperCase();
+
+      const candidateHashes = await Promise.all([
+        hashPassword(plainInput),
+        hashPassword(upperInput)
+      ]);
+
+      if (userRecord.passwordHash && candidateHashes.includes(userRecord.passwordHash)) {
+        return true;
+      }
+
+      // Garante acesso de emergência/padrão da conta raiz ADM com ADMIN123
+      if (
+        (userRecord.isRootAdmin || String(userRecord.username || '').trim().toUpperCase() === DEFAULT_ADMIN_USER) &&
+        upperInput === DEFAULT_ADMIN_PASS
+      ) {
+        userRecord.passwordHash = await hashPassword(DEFAULT_ADMIN_PASS);
+        await saveData();
+        return true;
+      }
+
+      return false;
     }
 
     function renderMaterialLink(rawLink) {
@@ -2063,9 +2090,9 @@
         return;
       }
 
-      const inputHash = await hashPassword(passwordInput);
-      if (userRecord.passwordHash !== inputHash) {
-        showToast('Senha incorreta.', 'error');
+      const passwordOk = await verifyUserPassword(userRecord, passwordInput);
+      if (!passwordOk) {
+        showToast('Senha incorreta. Para a conta ADM, a senha padrão é ADMIN123.', 'error');
         return;
       }
 
@@ -3657,7 +3684,7 @@
       const linkFieldIds = new Set(['reg-material', 'cad-treino-link', 'edit-tr-link', 'oc-evidencia-link']);
       document.addEventListener('input', (ev) => {
         const el = ev.target;
-        if (!el) return;
+        if (!el || el.type === 'password') return;
         const isTextInput = el.tagName === 'INPUT' && el.type === 'text' && !linkFieldIds.has(el.id);
         const isTextarea = el.tagName === 'TEXTAREA';
         if (!isTextInput && !isTextarea) return;
