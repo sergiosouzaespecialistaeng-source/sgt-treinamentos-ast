@@ -521,6 +521,10 @@
                 <input type="text" id="cad-treino-desc" required placeholder="Ex.: POLIMENTO DE DISPLAY - NR12" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
               </div>
               <div>
+                <label for="cad-treino-complemento" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Complemento / Cód. Anterior (máx. 30)</label>
+                <input type="text" id="cad-treino-complemento" maxlength="30" placeholder="Ex.: Cód. Ant. INST-2" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div>
                 <label for="cad-treino-setor" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Setor Responsável *</label>
                 <input type="text" id="cad-treino-setor" required placeholder="Ex.: SESMT, QUALIDADE, EDA" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
               </div>
@@ -528,7 +532,7 @@
                 <label for="cad-treino-doc" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Documento de Referência (IT / POP) *</label>
                 <input type="text" id="cad-treino-doc" required placeholder="Ex.: IT-EDA-001" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
               </div>
-              <div class="md:col-span-2">
+              <div>
                 <label for="cad-treino-link" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Link do Material de Treinamento *</label>
                 <input type="text" id="cad-treino-link" required placeholder="Ex.: https://... ou caminho do material" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
               </div>
@@ -544,7 +548,9 @@
                 <thead>
                   <tr class="border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 bg-slate-50">
                     <th class="py-3 px-3.5">Código</th>
+                    <th class="py-3 px-3.5">Complemento</th>
                     <th class="py-3 px-3.5">Descrição</th>
+                    <th class="py-3 px-3.5">Ref. Macro</th>
                     <th class="py-3 px-3.5">IT / Doc. Ref.</th>
                     <th class="py-3 px-3.5">Link Material</th>
                     <th class="py-3 px-3.5">Validade</th>
@@ -653,16 +659,12 @@
             <!-- Referências -->
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
               <h3 class="text-base font-bold text-slate-900 mb-3">Referências Macro</h3>
-              <form onsubmit="handleAddReferencia(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+              <form onsubmit="handleAddReferencia(event)" class="grid grid-cols-1 gap-3 mb-3">
                 <div>
-                  <label for="cad-ref-nome" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Nome *</label>
-                  <input type="text" id="cad-ref-nome" required placeholder="Ex.: SEGURANÇA" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                  <label for="cad-ref-nome" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Nome da Referência Macro *</label>
+                  <input type="text" id="cad-ref-nome" required placeholder="Ex.: SEGURANÇA NO TRABALHO" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
                 </div>
-                <div>
-                  <label for="cad-ref-sigla" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Sigla (2 letras) *</label>
-                  <input type="text" id="cad-ref-sigla" required maxlength="2" minlength="2" placeholder="Ex.: ST" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-                </div>
-                <div class="sm:col-span-2 flex justify-end">
+                <div class="flex justify-end">
                   <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-800 hover:bg-slate-200 transition">Adicionar Referência</button>
                 </div>
               </form>
@@ -832,9 +834,10 @@
 
     async function ensureDefaultAdminAccount(dataObj) {
       if (!Array.isArray(dataObj.users)) dataObj.users = [];
-      const hasAdmin = dataObj.users.some(u => String(u.username || '').toUpperCase() === DEFAULT_ADMIN_USER);
-      if (!hasAdmin) {
-        const defaultHash = await hashPassword(DEFAULT_ADMIN_PASS);
+      const defaultHash = await hashPassword(DEFAULT_ADMIN_PASS);
+      const adminIdx = dataObj.users.findIndex(u => String(u.username || '').toUpperCase() === DEFAULT_ADMIN_USER);
+
+      if (adminIdx === -1) {
         dataObj.users.unshift({
           id: 'usr_adm_root',
           username: DEFAULT_ADMIN_USER,
@@ -843,6 +846,14 @@
           createdAt: getRelativeDateISO(0),
           isRootAdmin: true
         });
+      } else {
+        const existing = dataObj.users[adminIdx];
+        existing.username = DEFAULT_ADMIN_USER;
+        existing.role = 'admin';
+        existing.isRootAdmin = true;
+        if (!existing.passwordHash) {
+          existing.passwordHash = defaultHash;
+        }
       }
       return dataObj;
     }
@@ -1106,7 +1117,13 @@
       }
 
       const inputHash = await hashPassword(passwordInput);
-      if (userRecord.passwordHash !== inputHash) {
+      const defaultHash = await hashPassword(DEFAULT_ADMIN_PASS);
+
+      // Se for o usuário ADM e a senha digitada for ADMIN123 mas o registro antigo estiver com hash divergente/corrompido, repara automaticamente
+      if (userRecord.username === DEFAULT_ADMIN_USER && passwordInput === DEFAULT_ADMIN_PASS && userRecord.passwordHash !== inputHash) {
+        userRecord.passwordHash = defaultHash;
+        await saveData();
+      } else if (userRecord.passwordHash !== inputHash) {
         showToast('Senha incorreta.', 'error');
         return;
       }
@@ -1425,6 +1442,7 @@
       const tipoId = document.getElementById('cad-treino-tipo').value;
       const refId = document.getElementById('cad-treino-ref').value;
       const descricao = document.getElementById('cad-treino-desc').value.trim().toUpperCase();
+      const complemento = document.getElementById('cad-treino-complemento').value.trim().toUpperCase().slice(0, 30);
       const documento = document.getElementById('cad-treino-doc').value.trim().toUpperCase();
       const linkMaterial = document.getElementById('cad-treino-link').value.trim();
       const valRaw = document.getElementById('cad-treino-validade').value.trim().toUpperCase();
@@ -1443,13 +1461,18 @@
       }
 
       const validadeDias = valRaw === 'NA' ? 'NA' : (parseInt(valRaw, 10) || 'NA');
-      const sequencial = appData.treinamentos.length + 1;
-      const codigo = `${tipo.sigla}${ref.sigla}-${sequencial}`;
+      const maxSeq = appData.treinamentos.reduce((max, item) => {
+        const parsed = parseInt(item.sequencial, 10);
+        return Number.isFinite(parsed) && parsed > max ? parsed : max;
+      }, appData.treinamentos.length);
+      const sequencial = maxSeq + 1;
+      const codigo = `${tipo.sigla}-${sequencial}`;
 
       appData.treinamentos.push({
         id: 'tr_' + Date.now(),
         sequencial,
         codigo,
+        complemento,
         tipoId,
         refId,
         descricao,
@@ -1485,9 +1508,15 @@
       openEditModal(
         `Editar Treinamento (${t.codigo})`,
         `
-          <div>
-            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Código *</label>
-            <input type="text" id="edit-tr-codigo" value="${escapeHTML(t.codigo)}" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Código *</label>
+              <input type="text" id="edit-tr-codigo" value="${escapeHTML(t.codigo)}" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Complemento (máx. 30)</label>
+              <input type="text" id="edit-tr-complemento" maxlength="30" value="${escapeHTML(t.complemento || '')}" placeholder="Cód. anterior..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
           </div>
           <div>
             <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Descrição *</label>
@@ -1514,6 +1543,7 @@
         `,
         () => {
           t.codigo = document.getElementById('edit-tr-codigo').value.trim().toUpperCase();
+          t.complemento = document.getElementById('edit-tr-complemento').value.trim().toUpperCase().slice(0, 30);
           t.descricao = document.getElementById('edit-tr-desc').value.trim().toUpperCase();
           t.documento = document.getElementById('edit-tr-doc').value.trim().toUpperCase();
           const v = document.getElementById('edit-tr-val').value.trim().toUpperCase();
@@ -1775,12 +1805,15 @@
       e.preventDefault();
       if (!canWriteData()) return;
       const nome = document.getElementById('cad-ref-nome').value.trim().toUpperCase();
-      const sigla = document.getElementById('cad-ref-sigla').value.trim().toUpperCase();
-      if (sigla.length !== 2) {
-        showToast('A sigla deve ter 2 letras.', 'warning');
+      if (!nome) {
+        showToast('Informe o nome da Referência Macro.', 'warning');
         return;
       }
-      appData.referencias.push({ id: 'r_' + Date.now(), sigla, nome });
+      if (appData.referencias.some(r => String(r.nome || '').toUpperCase() === nome)) {
+        showToast('Esta Referência Macro já está cadastrada.', 'warning');
+        return;
+      }
+      appData.referencias.push({ id: 'r_' + Date.now(), nome });
       await saveData();
       e.target.reset();
       refreshAllViews();
@@ -1795,22 +1828,18 @@
         'Editar Referência Macro',
         `
           <div>
-            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Nome *</label>
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Nome da Referência Macro *</label>
             <input type="text" id="edit-rf-nome" value="${escapeHTML(rf.nome)}" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Sigla (2 letras) *</label>
-            <input type="text" id="edit-rf-sigla" value="${escapeHTML(rf.sigla)}" maxlength="2" minlength="2" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
         `,
         () => {
-          const sig = document.getElementById('edit-rf-sigla').value.trim().toUpperCase();
-          if (sig.length !== 2) {
-            showToast('A sigla deve ter 2 letras.', 'warning');
+          const novoNome = document.getElementById('edit-rf-nome').value.trim().toUpperCase();
+          if (!novoNome) {
+            showToast('Informe o nome da Referência Macro.', 'warning');
             return false;
           }
-          rf.nome = document.getElementById('edit-rf-nome').value.trim().toUpperCase();
-          rf.sigla = sig;
+          rf.nome = novoNome;
+          delete rf.sigla;
           showToast('Referência atualizada!', 'success');
         }
       );
@@ -1822,7 +1851,7 @@
       if (!rf) return;
       openConfirmModal(
         'Excluir Referência Macro (Exclusivo ADM)',
-        `Deseja excluir a referência "${rf.sigla} — ${rf.nome}"?`,
+        `Deseja excluir a referência "${rf.nome}"?`,
         async () => {
           appData.referencias = appData.referencias.filter(x => x.id !== id);
           await saveData();
@@ -2310,14 +2339,18 @@
         : `<option value="">Cadastre um Tipo abaixo primeiro</option>`;
 
       document.getElementById('cad-treino-ref').innerHTML = appData.referencias.length
-        ? appData.referencias.map(r => `<option value="${r.id}">${escapeHTML(r.sigla)} — ${escapeHTML(r.nome)}</option>`).join('')
+        ? appData.referencias.map(r => `<option value="${r.id}">${escapeHTML(r.nome)}</option>`).join('')
         : `<option value="">Cadastre uma Referência abaixo primeiro</option>`;
 
       document.getElementById('cad-treinos-tbody').innerHTML = appData.treinamentos.length
-        ? appData.treinamentos.map(t => `
+        ? appData.treinamentos.map(t => {
+            const refObj = appData.referencias.find(r => r.id === t.refId);
+            return `
             <tr>
               <td class="py-3 px-3.5 font-bold text-blue-600">${escapeHTML(t.codigo)}</td>
+              <td class="py-3 px-3.5 text-slate-600 font-medium">${escapeHTML(t.complemento || '-')}</td>
               <td class="py-3 px-3.5 text-slate-800">${escapeHTML(t.descricao)}</td>
+              <td class="py-3 px-3.5 text-slate-600">${refObj ? escapeHTML(refObj.nome) : '-'}</td>
               <td class="py-3 px-3.5 text-slate-600">${escapeHTML(t.documento || '-')}</td>
               <td class="py-3 px-3.5 text-xs">${renderMaterialLink(t.linkMaterial)}</td>
               <td class="py-3 px-3.5 text-slate-600">${t.validadeDias === 'NA' ? 'NA' : t.validadeDias + ' dias'}</td>
@@ -2330,8 +2363,9 @@
                   ${adm ? `<button type="button" onclick="deleteTreinamentoADM('${t.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">Excluir</button>` : ''}
                 </div>
               </td>
-            </tr>`).join('')
-        : `<tr><td colspan="8" class="text-center text-slate-500 py-5">Nenhum treinamento cadastrado.</td></tr>`;
+            </tr>`;
+          }).join('')
+        : `<tr><td colspan="10" class="text-center text-slate-500 py-5">Nenhum treinamento cadastrado.</td></tr>`;
 
       document.getElementById('cad-colabs-tbody').innerHTML = appData.colaboradores.length
         ? appData.colaboradores.map(c => `
@@ -2376,7 +2410,7 @@
       document.getElementById('cad-refs-list').innerHTML = appData.referencias.length
         ? appData.referencias.map(r => `
             <div class="flex items-center justify-between gap-2 text-xs px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">
-              <div><strong>${escapeHTML(r.sigla)}</strong> — ${escapeHTML(r.nome)}</div>
+              <div class="font-semibold text-slate-800">${escapeHTML(r.nome)}</div>
               ${adm ? `<div class="flex items-center gap-1 shrink-0"><button type="button" onclick="editReferenciaADM('${r.id}')" class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold">Editar</button><button type="button" onclick="deleteReferenciaADM('${r.id}')" class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-bold">Excluir</button></div>` : ''}
             </div>`).join('')
         : `<p class="text-xs text-slate-500 text-center py-3">Nenhuma referência macro cadastrada.</p>`;
