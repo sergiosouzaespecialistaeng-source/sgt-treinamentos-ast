@@ -87,7 +87,6 @@
         <div id="oc-modal-summary" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5"></div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <!-- Bloco Engenharia -->
           <div class="p-4 rounded-xl border border-amber-200 bg-amber-50/40 space-y-3">
             <div class="flex items-center justify-between">
               <span class="text-xs font-extrabold uppercase tracking-wider text-amber-800"><i class="fa-solid fa-microchip mr-1"></i> Análise Técnica (Engenharia)</span>
@@ -107,7 +106,6 @@
             </div>
           </div>
 
-          <!-- Bloco Plano de Ação (Qualidade & Engenharia) -->
           <div class="p-4 rounded-xl border border-blue-200 bg-blue-50/40 space-y-3">
             <div class="flex items-center justify-between">
               <span class="text-xs font-extrabold uppercase tracking-wider text-blue-800"><i class="fa-solid fa-list-check mr-1"></i> Plano de Ação (Qualidade / Eng.)</span>
@@ -179,7 +177,7 @@
       <form onsubmit="handleAuthModalSubmit(event)" class="mt-3.5 space-y-3.5">
         <div>
           <label for="auth-modal-username" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Usuário *</label>
-          <input type="text" id="auth-modal-username" required autocomplete="username" placeholder="EX.: ADM, QUALIDADE01, ENG01..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600" />
+          <input type="text" id="auth-modal-username" required autocomplete="username" placeholder="EX.: ADM, GERENTE01..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600" />
         </div>
         <div>
           <label for="auth-modal-password" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Senha *</label>
@@ -197,9 +195,7 @@
     </div>
   </div>
 
-  <!-- =========================================================================
-       1. PORTAL DE ESCOLHA DO SISTEMA (ABERTURA DIRETA, SEM SENHA INICIAL)
-  ========================================================================= -->
+  <!-- 1. PORTAL DE ESCOLHA DO SISTEMA -->
   <div id="portal-hub-screen" class="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex flex-col justify-between p-4 sm:p-8">
     <div class="max-w-5xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 bg-slate-800/80 border border-slate-700 rounded-2xl px-5 py-3.5 text-white">
       <div class="flex items-center gap-3">
@@ -212,6 +208,9 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <span id="hub-storage-badge" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 text-slate-200 flex items-center gap-1.5">
+          <i class="fa-solid fa-database"></i><span>Conectando...</span>
+        </span>
         <button type="button" id="hub-lock-btn" onclick="logoutApp()" class="hidden px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-700 text-slate-200 hover:bg-slate-600 transition flex items-center gap-1.5">
           <i class="fa-solid fa-lock text-amber-400"></i>
           <span>Bloquear / Trocar Usuário</span>
@@ -225,8 +224,7 @@
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- Card 1: Ocorrências REV2 (Solicita senha ao entrar) -->
-        <div onclick="requestAccess('ocorrencias_module', () => enterModule('ocorrencias'), 'Módulo Controle de Ocorrências (REV2)', 'Informe seu usuário e senha para acessar o módulo de Controle de Ocorrências.')" class="group cursor-pointer bg-white rounded-3xl p-7 border-2 border-transparent hover:border-indigo-500 shadow-2xl transition-all flex flex-col justify-between">
+        <div onclick="enterModule('ocorrencias')" class="group cursor-pointer bg-white rounded-3xl p-7 border-2 border-transparent hover:border-indigo-500 shadow-2xl transition-all flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between gap-2 mb-5">
               <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-700 text-white flex items-center justify-center text-2xl shadow-lg shadow-indigo-600/30 group-hover:scale-105 transition">
@@ -256,15 +254,14 @@
           </div>
 
           <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
-            <span id="hub-oc-perm-label" class="text-[11px] font-bold text-slate-500">Senha exigida ao abrir o módulo</span>
-            <button type="button" onclick="event.stopPropagation(); requestAccess('ocorrencias_module', () => enterModule('ocorrencias'), 'Módulo Controle de Ocorrências (REV2)', 'Informe seu usuário e senha para acessar o módulo de Controle de Ocorrências.')" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center gap-1.5">
+            <span id="hub-oc-perm-label" class="text-[11px] font-bold text-slate-500">Login próprio: ADM, Gerente ou Somente Leitura</span>
+            <button type="button" onclick="event.stopPropagation(); enterModule('ocorrencias')" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center gap-1.5">
               <span>Abrir Ocorrências</span>
               <i class="fa-solid fa-arrow-right"></i>
             </button>
           </div>
         </div>
 
-        <!-- Card 2: Gestão de Treinamentos REV6 (Abre direto; senha solicitada em telas/ações de gestão) -->
         <div onclick="enterModule('treinamentos')" class="group cursor-pointer bg-white rounded-3xl p-7 border-2 border-transparent hover:border-blue-500 shadow-2xl transition-all flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between gap-2 mb-5">
@@ -275,7 +272,7 @@
             </div>
             <h3 class="text-xl font-extrabold text-slate-900 group-hover:text-blue-700 transition">Gestão de Treinamentos</h3>
             <p class="text-xs text-slate-500 mt-2 leading-relaxed">
-              Consulta aberta de aptidão por posto, histórico individual e alertas de validade/reciclagem (≥90%). Senha solicitada apenas ao acessar Registro, Matriz, Pré-Cadastro ou ADM.
+              Controle de capacitações, validades e reciclagens (≥90%), liberação por posto/etapa, histórico individual, matriz de competências e pré-cadastro mestre.
             </p>
 
             <div class="mt-5 grid grid-cols-3 gap-2 text-center">
@@ -295,7 +292,7 @@
           </div>
 
           <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
-            <span id="hub-tr-perm-label" class="text-[11px] font-bold text-emerald-700">Consulta aberta • Senha por módulo</span>
+            <span id="hub-tr-perm-label" class="text-[11px] font-bold text-blue-700">Login próprio: ADM, Gerente ou Somente Leitura</span>
             <button type="button" onclick="event.stopPropagation(); enterModule('treinamentos')" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition flex items-center gap-1.5">
               <span>Abrir Treinamentos</span>
               <i class="fa-solid fa-arrow-right"></i>
@@ -310,11 +307,8 @@
     </div>
   </div>
 
-  <!-- =========================================================================
-       2. APLICAÇÃO PRINCIPAL (SIDEBAR + CONTEÚDO DO MÓDULO ATIVO)
-  ========================================================================= -->
+  <!-- 2. APLICAÇÃO PRINCIPAL -->
   <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
-    <!-- Barra Lateral -->
     <aside class="w-full lg:w-64 bg-slate-900 text-white flex flex-col justify-between shrink-0 lg:sticky lg:top-0 lg:h-screen">
       <div class="overflow-y-auto">
         <div class="p-4 border-b border-slate-800 flex items-center justify-between gap-2">
@@ -332,7 +326,6 @@
           </button>
         </div>
 
-        <!-- Botão de Troca Rápida de Sistema -->
         <div class="px-3.5 pt-3">
           <button type="button" onclick="showPortalHub()" class="w-full px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-blue-300 border border-slate-700 flex items-center justify-between transition">
             <span class="flex items-center gap-2"><i class="fa-solid fa-grid-2"></i> Trocar Sistema</span>
@@ -359,27 +352,27 @@
           </button>
 
           <div id="tr-mgr-group" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2.5 pt-4 pb-1">
-            Operação & Cadastros (Senha)
+            Operação & Cadastros
           </div>
-          <button type="button" data-module="treinamentos" data-nav="registro" onclick="requestAccess('treinamentos_write', () => switchView('registro'), 'Registro de Treinamentos', 'Informe seu usuário e senha para lançar treinamentos realizados.')" class="nav-btn tr-write-only w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
-            <span class="flex items-center gap-2.5"><i class="fa-solid fa-plus-circle w-4 text-center"></i><span>Registro de Treinamentos</span></span>
-            <i class="fa-solid fa-lock text-[10px] text-slate-500"></i>
+          <button type="button" data-module="treinamentos" data-nav="registro" onclick="switchView('registro')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+            <i class="fa-solid fa-plus-circle w-4 text-center"></i>
+            <span>Registro de Treinamentos</span>
           </button>
-          <button type="button" data-module="treinamentos" data-nav="matriz" onclick="requestAccess('treinamentos_write', () => switchView('matriz'), 'Matriz Treinamento × Etapa', 'Informe seu usuário e senha para editar requisitos na matriz.')" class="nav-btn tr-write-only w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
-            <span class="flex items-center gap-2.5"><i class="fa-solid fa-table-cells w-4 text-center"></i><span>Matriz Trein. × Etapa</span></span>
-            <i class="fa-solid fa-lock text-[10px] text-slate-500"></i>
+          <button type="button" data-module="treinamentos" data-nav="matriz" onclick="switchView('matriz')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+            <i class="fa-solid fa-table-cells w-4 text-center"></i>
+            <span>Matriz Trein. × Etapa</span>
           </button>
-          <button type="button" data-module="treinamentos" data-nav="pre-cadastro" onclick="requestAccess('treinamentos_write', () => switchView('pre-cadastro'), 'Pré-Cadastro Mestre', 'Informe seu usuário e senha para gerenciar cadastros mestres.')" class="nav-btn tr-write-only w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
-            <span class="flex items-center gap-2.5"><i class="fa-solid fa-database w-4 text-center"></i><span>Pré-Cadastro Mestre</span></span>
-            <i class="fa-solid fa-lock text-[10px] text-slate-500"></i>
+          <button type="button" data-module="treinamentos" data-nav="pre-cadastro" onclick="switchView('pre-cadastro')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+            <i class="fa-solid fa-database w-4 text-center"></i>
+            <span>Pré-Cadastro Mestre</span>
           </button>
 
           <div id="tr-adm-group" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2.5 pt-4 pb-1">
             Administração Exclusiva
           </div>
-          <button type="button" data-module="treinamentos" data-nav="usuarios" onclick="requestAccess('admin', () => switchView('usuarios'), 'Usuários & Senhas (ADM)', 'Acesso exclusivo do administrador.')" class="nav-btn admin-only w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
-            <span class="flex items-center gap-2.5"><i class="fa-solid fa-users-gear w-4 text-center"></i><span>Usuários & Senhas</span></span>
-            <i class="fa-solid fa-lock text-[10px] text-rose-400"></i>
+          <button type="button" data-module="treinamentos" data-nav="usuarios" onclick="switchView('usuarios')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+            <i class="fa-solid fa-users-gear w-4 text-center"></i>
+            <span>Usuários & Senhas</span>
           </button>
         </nav>
 
@@ -398,36 +391,34 @@
           </button>
 
           <div id="oc-op-group" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2.5 pt-4 pb-1">
-            Operação & Cadastros (Senha)
+            Operação & Cadastros
           </div>
-          <button type="button" data-module="ocorrencias" data-nav="oc-nova" onclick="requestAccess('oc_launch', () => switchView('oc-nova'), 'Lançar Ocorrência', 'Informe a senha de Qualidade ou ADM para lançar ocorrências.')" class="nav-btn oc-qualidade-only w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
-            <span class="flex items-center gap-2.5"><i class="fa-solid fa-file-circle-plus w-4 text-center"></i><span>Lançar Ocorrência</span></span>
-            <i class="fa-solid fa-lock text-[10px] text-slate-500"></i>
+          <button type="button" data-module="ocorrencias" data-nav="oc-nova" onclick="switchView('oc-nova')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+            <i class="fa-solid fa-file-circle-plus w-4 text-center"></i>
+            <span>Lançar Ocorrência</span>
           </button>
-          <button type="button" data-module="ocorrencias" data-nav="oc-cadastros" onclick="requestAccess('oc_lists', () => switchView('oc-cadastros'), 'Listas Auxiliares', 'Informe a senha de Qualidade, Engenharia ou ADM para gerenciar listas.')" class="nav-btn oc-cad-only w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
-            <span class="flex items-center gap-2.5"><i class="fa-solid fa-sliders w-4 text-center"></i><span>Listas Auxiliares</span></span>
-            <i class="fa-solid fa-lock text-[10px] text-slate-500"></i>
+          <button type="button" data-module="ocorrencias" data-nav="oc-cadastros" onclick="switchView('oc-cadastros')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+            <i class="fa-solid fa-sliders w-4 text-center"></i>
+            <span>Listas Auxiliares</span>
           </button>
 
           <div id="oc-adm-group" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2.5 pt-4 pb-1">
             Administração Exclusiva
           </div>
-          <button type="button" data-module="ocorrencias" data-nav="usuarios" onclick="requestAccess('admin', () => switchView('usuarios'), 'Usuários & Senhas (ADM)', 'Acesso exclusivo do administrador.')" class="nav-btn admin-only w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
-            <span class="flex items-center gap-2.5"><i class="fa-solid fa-users-gear w-4 text-center"></i><span>Usuários & Senhas</span></span>
-            <i class="fa-solid fa-lock text-[10px] text-rose-400"></i>
+          <button type="button" data-module="ocorrencias" data-nav="usuarios" onclick="switchView('usuarios')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+            <i class="fa-solid fa-users-gear w-4 text-center"></i>
+            <span>Usuários & Senhas</span>
           </button>
         </nav>
       </div>
 
-      <!-- Rodapé da Barra Lateral -->
       <div class="p-4 border-t border-slate-800 bg-slate-950/50 space-y-2.5">
         <div class="p-2.5 rounded-xl bg-slate-800/90 border border-slate-700">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Sessão Atual</div>
-          <div id="sidebar-user-name" class="text-sm font-extrabold text-white mt-0.5">Consulta Livre</div>
-          <div id="sidebar-user-role" class="text-[11px] font-semibold text-blue-400">Senha solicitada por módulo</div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Sessão do Módulo</div>
+          <div id="sidebar-user-name" class="text-sm font-extrabold text-white mt-0.5">-</div>
+          <div id="sidebar-user-role" class="text-[11px] font-semibold text-blue-400">-</div>
         </div>
 
-        <!-- Ferramentas Exclusivas de ADM -->
         <div id="admin-sidebar-tools" class="hidden space-y-1.5 pt-1">
           <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-0.5">Backup & Base (ADM)</div>
           <div class="grid grid-cols-2 gap-1.5">
@@ -458,7 +449,6 @@
       </div>
     </aside>
 
-    <!-- Conteúdo Principal -->
     <div class="flex-1 min-w-0 flex flex-col">
       <header class="bg-white border-b border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -479,9 +469,6 @@
       </header>
 
       <main class="p-4 sm:p-6 w-full space-y-6">
-        <!-- ===================================================================
-             VIEWS DO MÓDULO 1: GESTÃO DE TREINAMENTOS REV6
-        =================================================================== -->
         <!-- VIEW TR-1: VISÃO GERAL -->
         <section id="view-overview" class="view-section space-y-6">
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -670,7 +657,7 @@
                 <h3 class="text-base font-bold text-slate-900">Lançar Treinamento Realizado</h3>
                 <p class="text-xs text-slate-500">Selecione o treinamento, a carga horária, o link do material, a IT referência e os colaboradores capacitados.</p>
               </div>
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">Alçada Treinamentos</span>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">Gerente / ADM</span>
             </div>
 
             <form onsubmit="handleAddRegistro(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -736,7 +723,7 @@
                 <h3 class="text-base font-bold text-slate-900">Matriz Treinamento × Etapa (CADASTRO 2)</h3>
                 <p class="text-xs text-slate-500">Clique nas células para marcar ou desmarcar <strong>X</strong> nos postos.</p>
               </div>
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">Alçada Treinamentos</span>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">Gerente / ADM</span>
             </div>
             <div class="w-full overflow-x-auto border border-slate-200 rounded-xl">
               <table class="w-full min-w-full text-left border-collapse text-xs">
@@ -757,7 +744,7 @@
                 <h3 class="text-base font-bold text-slate-900">Cadastrar Treinamento (Código Automático)</h3>
                 <p class="text-xs text-slate-500">O código é gerado automaticamente pela sigla do Tipo de Treinamento + sequência numérica (ex.: IN-1).</p>
               </div>
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">Alçada Treinamentos</span>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">Gerente / ADM</span>
             </div>
 
             <form onsubmit="handleAddTreinamento(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -822,7 +809,6 @@
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <!-- Colaboradores -->
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
               <h3 class="text-base font-bold text-slate-900 mb-3">Colaboradores</h3>
               <form onsubmit="handleAddColaborador(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
@@ -855,7 +841,6 @@
               </div>
             </div>
 
-            <!-- Etapas -->
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
               <h3 class="text-base font-bold text-slate-900 mb-3">Etapas / Postos de Trabalho</h3>
               <form onsubmit="handleAddEtapa(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
@@ -890,7 +875,6 @@
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <!-- Tipos -->
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
               <h3 class="text-base font-bold text-slate-900 mb-3">Tipos de Treinamento</h3>
               <form onsubmit="handleAddTipo(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
@@ -913,7 +897,6 @@
               <div id="cad-tipos-list" class="space-y-1.5"></div>
             </div>
 
-            <!-- Referências Macro -->
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
               <h3 class="text-base font-bold text-slate-900 mb-3">Referências Macro</h3>
               <form onsubmit="handleAddReferencia(event)" class="grid grid-cols-1 gap-3 mb-3">
@@ -930,9 +913,6 @@
           </div>
         </section>
 
-        <!-- ===================================================================
-             VIEWS DO MÓDULO 2: CONTROLE DE OCORRÊNCIAS REV2
-        =================================================================== -->
         <!-- VIEW OC-1: DASHBOARD & KPIS -->
         <section id="view-oc-dashboard" class="view-section hidden space-y-6">
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -982,21 +962,18 @@
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <!-- Gráfico por Cliente -->
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
               <h3 class="text-base font-bold text-slate-900">Ocorrências por Cliente</h3>
               <p class="text-xs text-slate-500 mb-4">Distribuição de registros por cliente/conta.</p>
               <div id="oc-chart-clientes" class="space-y-3"></div>
             </div>
 
-            <!-- Gráfico por Tipo de Ocorrência -->
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
               <h3 class="text-base font-bold text-slate-900">Por Tipo de Ocorrência</h3>
               <p class="text-xs text-slate-500 mb-4">Principais categorias de falha ou desvio.</p>
               <div id="oc-chart-tipos" class="space-y-3"></div>
             </div>
 
-            <!-- Gráfico por Modelo -->
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
               <h3 class="text-base font-bold text-slate-900">Top Modelos Afetados</h3>
               <p class="text-xs text-slate-500 mb-4">Produtos/modelos com maior incidência.</p>
@@ -1004,14 +981,13 @@
             </div>
           </div>
 
-          <!-- Ocorrências Pendentes de Ação / Engenharia -->
           <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
                 <h3 class="text-base font-bold text-slate-900">Ocorrências Pendentes de Tratativa</h3>
                 <p class="text-xs text-slate-500">Registros aguardando análise de engenharia ou conclusão de plano de ação.</p>
               </div>
-              <button type="button" onclick="requestAccess('oc_plano', () => switchView('oc-lista'), 'Registros & Tratativas', 'Informe seu usuário e senha para acessar as tratativas de ocorrências.')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center gap-1.5">
+              <button type="button" onclick="switchView('oc-lista')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center gap-1.5">
                 <i class="fa-solid fa-list-check"></i> Ver Todas
               </button>
             </div>
@@ -1035,17 +1011,17 @@
           </div>
         </section>
 
-        <!-- VIEW OC-2: REGISTROS & TRATATIVAS (COM FILTROS) -->
+        <!-- VIEW OC-2: REGISTROS & TRATATIVAS -->
         <section id="view-oc-lista" class="view-section hidden space-y-5">
           <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
                 <h3 class="text-base font-bold text-slate-900">Todas as Ocorrências Registradas</h3>
-                <p id="oc-role-hint" class="text-xs text-slate-500">Consulta livre • Senha solicitada ao editar Análise ou Plano de Ação</p>
+                <p id="oc-role-hint" class="text-xs text-slate-500">-</p>
               </div>
               <div class="flex items-center gap-2">
                 <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">Total filtrado: <span id="oc-lista-count">0</span></span>
-                <button type="button" onclick="requestAccess('oc_launch', () => switchView('oc-nova'), 'Lançar Ocorrência', 'Informe a senha de Qualidade ou ADM para lançar ocorrências.')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center gap-1.5">
+                <button type="button" id="oc-btn-nova-topo" onclick="switchView('oc-nova')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center gap-1.5">
                   <i class="fa-solid fa-plus"></i> Nova Ocorrência
                 </button>
               </div>
@@ -1092,15 +1068,15 @@
           </div>
         </section>
 
-        <!-- VIEW OC-3: LANÇAR NOVA OCORRÊNCIA (QUALIDADE & ADM) -->
+        <!-- VIEW OC-3: LANÇAR NOVA OCORRÊNCIA -->
         <section id="view-oc-nova" class="view-section hidden space-y-5">
           <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
             <div class="flex items-center justify-between gap-2 mb-4">
               <div>
                 <h3 class="text-base font-bold text-slate-900">Registrar Nova Ocorrência (REV2)</h3>
-                <p class="text-xs text-slate-500">Alçada exclusiva de <strong>Qualidade</strong> e <strong>ADM</strong>. O protocolo sequencial (ex.: OC-2026-001) é gerado automaticamente.</p>
+                <p class="text-xs text-slate-500">O protocolo sequencial (ex.: OC-2026-001) é gerado automaticamente.</p>
               </div>
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">Qualidade / ADM</span>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">Gerente / ADM</span>
             </div>
 
             <form onsubmit="handleAddOcorrencia(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1172,7 +1148,6 @@
         <!-- VIEW OC-4: LISTAS AUXILIARES DE OCORRÊNCIAS -->
         <section id="view-oc-cadastros" class="view-section hidden space-y-5">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <!-- Clientes -->
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
               <h3 class="text-base font-bold text-slate-900 mb-3">Clientes / Contas</h3>
               <form onsubmit="handleAddOcAux(event, 'clientes', 'oc-aux-cliente')" class="flex gap-2 mb-3">
@@ -1182,7 +1157,6 @@
               <div id="oc-list-clientes" class="space-y-1.5 max-h-60 overflow-y-auto"></div>
             </div>
 
-            <!-- Modelos -->
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
               <h3 class="text-base font-bold text-slate-900 mb-3">Modelos / Produtos</h3>
               <form onsubmit="handleAddOcAux(event, 'modelos', 'oc-aux-modelo')" class="flex gap-2 mb-3">
@@ -1192,7 +1166,6 @@
               <div id="oc-list-modelos" class="space-y-1.5 max-h-60 overflow-y-auto"></div>
             </div>
 
-            <!-- Tipos de Ocorrência -->
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
               <h3 class="text-base font-bold text-slate-900 mb-3">Tipos de Ocorrência</h3>
               <form onsubmit="handleAddOcAux(event, 'tiposOcorrencia', 'oc-aux-tipo')" class="flex gap-2 mb-3">
@@ -1202,7 +1175,6 @@
               <div id="oc-list-tiposOcorrencia" class="space-y-1.5 max-h-60 overflow-y-auto"></div>
             </div>
 
-            <!-- Setores / Etapas -->
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
               <h3 class="text-base font-bold text-slate-900 mb-3">Setores / Etapas AST</h3>
               <form onsubmit="handleAddOcAux(event, 'setores', 'oc-aux-setor')" class="flex gap-2 mb-3">
@@ -1214,39 +1186,65 @@
           </div>
         </section>
 
-        <!-- ===================================================================
-             VIEW COMPARTILHADA: GESTÃO DE USUÁRIOS & SENHAS (EXCLUSIVO ADM)
-        =================================================================== -->
+        <!-- VIEW COMPARTILHADA: GESTÃO DE USUÁRIOS & SENHAS (EXCLUSIVO ADM) -->
         <section id="view-usuarios" class="view-section hidden space-y-5">
           <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
             <div class="flex items-center justify-between gap-2 mb-4">
               <div>
-                <h3 class="text-base font-bold text-slate-900">Criar Novo Usuário Unificado</h3>
-                <p class="text-xs text-slate-500">Define o acesso e as alçadas tanto em <strong>Treinamentos</strong> quanto em <strong>Ocorrências</strong>.</p>
+                <h3 class="text-base font-bold text-slate-900">Criar Novo Usuário por Módulo</h3>
+                <p class="text-xs text-slate-500">
+                  Cada módulo possui seu próprio controle de acesso. Em <strong>Treinamentos</strong>: ADM, Gerente ou Somente Leitura. Em <strong>Ocorrências</strong>: ADM, Gerente (com permissões granulares escolhidas aqui) ou Somente Leitura.
+                </p>
               </div>
               <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">Exclusivo ADM</span>
             </div>
 
-            <form onsubmit="handleCreateUser(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <form onsubmit="handleCreateUser(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div>
-                <label for="new-user-login" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Login *</label>
-                <input type="text" id="new-user-login" required placeholder="EX.: QUALIDADE01" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                <label for="new-user-module" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Módulo do Usuário *</label>
+                <select id="new-user-module" onchange="syncNewUserRoleOptions()" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                  <option value="treinamentos">Treinamentos (REV6)</option>
+                  <option value="ocorrencias">Ocorrências (REV2)</option>
+                </select>
               </div>
               <div>
-                <label for="new-user-role" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Perfil / Alçada *</label>
-                <select id="new-user-role" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
-                  <option value="readonly">Somente Leitura (Consulta Geral)</option>
-                  <option value="qualidade">Qualidade (Ocorrências: Lançar & Plano de Ação | Trein.: Gerencial)</option>
-                  <option value="engenharia">Engenharia (Ocorrências: Análise & Plano de Ação | Trein.: Gerencial)</option>
-                  <option value="manager">Gerencial Treinamentos (Trein.: Cadastros | Ocorrências: Leitura)</option>
-                  <option value="admin">ADM (Acesso Total em Ambos os Sistemas)</option>
-                </select>
+                <label for="new-user-login" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Login *</label>
+                <input type="text" id="new-user-login" required placeholder="EX.: GERENTE_OC01" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label for="new-user-role" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Perfil no Módulo *</label>
+                <select id="new-user-role" onchange="syncOcGerentePermissionsBox()" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
               </div>
               <div>
                 <label for="new-user-pass" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Senha Inicial *</label>
                 <input type="password" id="new-user-pass" required minlength="4" placeholder="Mínimo 4 caracteres" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
               </div>
-              <div class="md:col-span-3 flex justify-end">
+
+              <div id="oc-gerente-perms-box" class="hidden md:col-span-4 p-4 rounded-xl border border-indigo-200 bg-indigo-50/50 space-y-2.5">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-900">
+                  <i class="fa-solid fa-sliders mr-1"></i> Permissões do Gerente no Módulo de Ocorrências (Definidas pelo ADM)
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-semibold text-slate-800">
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-indigo-100 cursor-pointer">
+                    <input type="checkbox" id="perm-oc-lancar" checked class="rounded border-slate-300 text-indigo-600" />
+                    <span>Lançar Ocorrência</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-indigo-100 cursor-pointer">
+                    <input type="checkbox" id="perm-oc-analise" checked class="rounded border-slate-300 text-indigo-600" />
+                    <span>Análise Técnica</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-indigo-100 cursor-pointer">
+                    <input type="checkbox" id="perm-oc-plano" checked class="rounded border-slate-300 text-indigo-600" />
+                    <span>Plano de Ação</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-indigo-100 cursor-pointer">
+                    <input type="checkbox" id="perm-oc-cadastros" class="rounded border-slate-300 text-indigo-600" />
+                    <span>Listas Auxiliares / Cadastros</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="md:col-span-4 flex justify-end">
                 <button type="submit" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition flex items-center gap-1.5">
                   <i class="fa-solid fa-user-plus"></i> Criar Usuário
                 </button>
@@ -1255,13 +1253,14 @@
           </div>
 
           <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-            <h3 class="text-base font-bold text-slate-900 mb-3">Usuários Cadastrados</h3>
+            <h3 class="text-base font-bold text-slate-900 mb-3">Usuários Cadastrados por Módulo</h3>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr class="border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 bg-slate-50">
+                    <th class="py-3 px-3.5">Módulo</th>
                     <th class="py-3 px-3.5">Usuário</th>
-                    <th class="py-3 px-3.5">Alçada / Perfil</th>
+                    <th class="py-3 px-3.5">Perfil & Permissões</th>
                     <th class="py-3 px-3.5">Criado em</th>
                     <th class="py-3 px-3.5 text-right">Gerenciar Senha / Ações</th>
                   </tr>
@@ -1291,8 +1290,13 @@
     let storageMode = 'local';
     let lastKnownUpdatedAt = '';
     let isSyncingFromRemote = false;
-    let currentSessionUser = null;
-    let activeModule = 'treinamentos'; // 'treinamentos' | 'ocorrencias'
+
+    // Sessões independentes por módulo: { treinamentos: userObj|null, ocorrencias: userObj|null }
+    let moduleSessions = {
+      treinamentos: null,
+      ocorrencias: null
+    };
+    let activeModule = 'treinamentos';
     let currentEditContext = null;
     let currentOcEditId = null;
     let pendingAuthRequest = null;
@@ -1304,6 +1308,20 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function getActiveSessionUser() {
+      return moduleSessions[activeModule] || null;
+    }
+
+    function getAnyAdminSessionUser() {
+      if (moduleSessions.treinamentos && moduleSessions.treinamentos.role === 'admin') {
+        return moduleSessions.treinamentos;
+      }
+      if (moduleSessions.ocorrencias && moduleSessions.ocorrencias.role === 'admin') {
+        return moduleSessions.ocorrencias;
+      }
+      return null;
     }
 
     function getRelativeDateISO(offsetDays = 0) {
@@ -1327,6 +1345,11 @@
       return 'fallback_' + Math.abs(h).toString(16);
     }
 
+    /**
+     * Valida a senha informada contra o hash armazenado do usuário.
+     * Preserva qualquer senha personalizada já cadastrada no usuário, e para a conta raiz ADM
+     * aceita também a senha padrão ADMIN123 caso o hash não exista ou tenha sido alterado.
+     */
     async function verifyUserPassword(userRecord, rawPassword) {
       if (!userRecord) return false;
       const plainInput = String(rawPassword ?? '');
@@ -1347,16 +1370,17 @@
         return true;
       }
 
-      // Garante acesso padrão da conta raiz ADM com ADMIN123 (mesmo se a base antiga tinha outro hash ou senha)
-      if (
+      const isRootAdm = Boolean(
         userRecord.isRootAdmin ||
         String(userRecord.username || '').trim().toUpperCase() === DEFAULT_ADMIN_USER
-      ) {
-        if (variants.includes(DEFAULT_ADMIN_PASS) || variants.includes(DEFAULT_ADMIN_PASS.toLowerCase())) {
+      );
+
+      if (isRootAdm && (variants.includes(DEFAULT_ADMIN_PASS) || variants.includes(DEFAULT_ADMIN_PASS.toLowerCase()))) {
+        if (!userRecord.passwordHash) {
           userRecord.passwordHash = await hashPassword(DEFAULT_ADMIN_PASS);
           try { await saveData(); } catch (_) {}
-          return true;
         }
+        return true;
       }
 
       return false;
@@ -1377,7 +1401,6 @@
     function getZeroedData() {
       return {
         users: [],
-        // Módulo 1: Gestão de Treinamentos REV6
         tipos: [
           { id: 't1', sigla: 'IN', nome: 'INTEGRAÇÃO', obrigatorio: true },
           { id: 't2', sigla: 'CR', nome: 'COMPLEMENTO / REVISÃO', obrigatorio: false },
@@ -1515,8 +1538,6 @@
             colaboradoresIds: ['c_1', 'c_2']
           }
         ],
-
-        // Módulo 2: Controle de Ocorrências REV2
         ocorrenciasAux: {
           clientes: ['CLIENTE CORPORATIVO A', 'CLIENTE CORPORATIVO B', 'REVERSA / RMA', 'CONSUMIDOR FINAL (CF)'],
           modelos: ['TERMINAL SMART POS', 'COLETOR DE DADOS PRO', 'LEITOR ÓPTICO INDUSTRIAL', 'MÓDULO DISPLAY TOUCH'],
@@ -1610,11 +1631,11 @@
         referencias: Array.isArray(src.referencias) && src.referencias.length > 0
           ? src.referencias.map(r => ({ id: r.id, nome: String(r.nome || '').toUpperCase() }))
           : zeroed.referencias,
-        treinamentos: Array.isArray(src.treinamentos) ? src.treinamentos : [],
+        treinamentos: Array.isArray(src.treinamentos) ? src.treinamentos : zeroed.treinamentos,
         etapas: Array.isArray(src.etapas) && src.etapas.length > 0 ? src.etapas : zeroed.etapas,
-        colaboradores: Array.isArray(src.colaboradores) ? src.colaboradores : [],
-        matriz: src.matriz && typeof src.matriz === 'object' ? src.matriz : {},
-        registros: Array.isArray(src.registros) ? src.registros : [],
+        colaboradores: Array.isArray(src.colaboradores) ? src.colaboradores : zeroed.colaboradores,
+        matriz: src.matriz && typeof src.matriz === 'object' ? src.matriz : zeroed.matriz,
+        registros: Array.isArray(src.registros) ? src.registros : zeroed.registros,
         ocorrenciasAux: {
           clientes: Array.isArray(auxSrc.clientes) && auxSrc.clientes.length > 0 ? auxSrc.clientes : zeroed.ocorrenciasAux.clientes,
           modelos: Array.isArray(auxSrc.modelos) && auxSrc.modelos.length > 0 ? auxSrc.modelos : zeroed.ocorrenciasAux.modelos,
@@ -1625,28 +1646,63 @@
       };
     }
 
+    /**
+     * Garante que a conta raiz ADM exista em ambos os módulos sem sobrescrever
+     * senhas personalizadas já gravadas nem remover outros usuários existentes.
+     */
     async function ensureDefaultAdminAccount(dataObj) {
       if (!Array.isArray(dataObj.users)) dataObj.users = [];
       const defaultHash = await hashPassword(DEFAULT_ADMIN_PASS);
-      const adminIdx = dataObj.users.findIndex(u => String(u.username || '').trim().toUpperCase() === DEFAULT_ADMIN_USER);
 
-      if (adminIdx === -1) {
+      let trAdmIdx = dataObj.users.findIndex(
+        u => String(u.username || '').trim().toUpperCase() === DEFAULT_ADMIN_USER && (u.module || 'treinamentos') === 'treinamentos'
+      );
+      if (trAdmIdx === -1) {
         dataObj.users.unshift({
-          id: 'usr_adm_root',
+          id: 'usr_adm_treinamentos',
+          module: 'treinamentos',
           username: DEFAULT_ADMIN_USER,
           role: 'admin',
+          permissions: {},
           passwordHash: defaultHash,
           createdAt: getRelativeDateISO(0),
           isRootAdmin: true
         });
       } else {
-        dataObj.users[adminIdx].username = DEFAULT_ADMIN_USER;
-        dataObj.users[adminIdx].role = 'admin';
-        dataObj.users[adminIdx].isRootAdmin = true;
-        if (!dataObj.users[adminIdx].passwordHash || typeof dataObj.users[adminIdx].passwordHash !== 'string') {
-          dataObj.users[adminIdx].passwordHash = defaultHash;
+        dataObj.users[trAdmIdx].module = 'treinamentos';
+        dataObj.users[trAdmIdx].username = DEFAULT_ADMIN_USER;
+        dataObj.users[trAdmIdx].role = 'admin';
+        dataObj.users[trAdmIdx].isRootAdmin = true;
+        if (!dataObj.users[trAdmIdx].passwordHash) {
+          dataObj.users[trAdmIdx].passwordHash = defaultHash;
         }
       }
+
+      let ocAdmIdx = dataObj.users.findIndex(
+        u => String(u.username || '').trim().toUpperCase() === DEFAULT_ADMIN_USER && u.module === 'ocorrencias'
+      );
+      if (ocAdmIdx === -1) {
+        dataObj.users.splice(1, 0, {
+          id: 'usr_adm_ocorrencias',
+          module: 'ocorrencias',
+          username: DEFAULT_ADMIN_USER,
+          role: 'admin',
+          permissions: { lancar: true, analise: true, planoAcao: true, cadastros: true },
+          passwordHash: defaultHash,
+          createdAt: getRelativeDateISO(0),
+          isRootAdmin: true
+        });
+      } else {
+        dataObj.users[ocAdmIdx].module = 'ocorrencias';
+        dataObj.users[ocAdmIdx].username = DEFAULT_ADMIN_USER;
+        dataObj.users[ocAdmIdx].role = 'admin';
+        dataObj.users[ocAdmIdx].permissions = { lancar: true, analise: true, planoAcao: true, cadastros: true };
+        dataObj.users[ocAdmIdx].isRootAdmin = true;
+        if (!dataObj.users[ocAdmIdx].passwordHash) {
+          dataObj.users[ocAdmIdx].passwordHash = defaultHash;
+        }
+      }
+
       return dataObj;
     }
 
@@ -1709,7 +1765,7 @@
               try {
                 appData = await ensureDefaultAdminAccount(normalizeDataStructure(p.data));
                 localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(appData));
-                if (currentSessionUser) refreshAllViews();
+                if (getActiveSessionUser() || getAnyAdminSessionUser()) refreshAllViews();
               } finally {
                 isSyncingFromRemote = false;
               }
@@ -1777,7 +1833,7 @@
             try {
               appData = await ensureDefaultAdminAccount(normalizeDataStructure(docSnap.data().payload));
               localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(appData));
-              if (currentSessionUser) refreshAllViews();
+              if (getActiveSessionUser() || getAnyAdminSessionUser()) refreshAllViews();
             } finally {
               isSyncingFromRemote = false;
             }
@@ -1817,12 +1873,13 @@
       if (storageMode === 'netserver') {
         try {
           const nowIso = new Date().toISOString();
+          const actor = getActiveSessionUser() || getAnyAdminSessionUser();
           const resp = await fetch('/api/db', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               updatedAt: nowIso,
-              updatedBy: currentSessionUser ? currentSessionUser.username : 'SISTEMA',
+              updatedBy: actor ? actor.username : 'SISTEMA',
               data: appData
             })
           });
@@ -1838,10 +1895,11 @@
 
       if (storageMode === 'cloud' && cloudDocRef && auth && auth.currentUser) {
         try {
+          const actor = getActiveSessionUser() || getAnyAdminSessionUser();
           await setDoc(cloudDocRef, {
             payload: appData,
             updatedAt: new Date().toISOString(),
-            updatedBy: currentSessionUser ? currentSessionUser.username : 'SISTEMA'
+            updatedBy: actor ? actor.username : 'SISTEMA'
           });
           updateStorageBadge('cloud');
         } catch (err) {
@@ -1851,58 +1909,93 @@
     }
 
     /* =========================================================================
-       CONTROLE DE ALÇADAS (TREINAMENTOS + OCORRÊNCIAS)
+       CONTROLE DE PERFIS, PERMISSÕES E SESSÃO COMPARTILHADA / POR MÓDULO
     ========================================================================= */
-    function getRoleLabel(role) {
-      switch (role) {
-        case 'admin': return 'ADM (Acesso Total)';
-        case 'qualidade': return 'Qualidade (Ocorrências & Plano Ação)';
-        case 'engenharia': return 'Engenharia (Análise & Plano Ação)';
-        case 'manager': return 'Gerencial (Treinamentos)';
-        default: return 'Somente Leitura (Consulta)';
+    function getRoleLabel(role, mod = activeModule) {
+      if (role === 'admin') return 'ADM';
+      if (role === 'manager') {
+        return mod === 'ocorrencias' ? 'Gerente (Ocorrências)' : 'Gerente (Treinamentos)';
       }
+      return 'Somente Leitura';
     }
 
-    function isAdminUser(user = currentSessionUser) {
+    function formatUserPermissionsSummary(u) {
+      const mod = u.module || 'treinamentos';
+      if (u.role === 'admin') {
+        return mod === 'ocorrencias'
+          ? 'ADM • Acesso Total (Lançar, Análise, Plano de Ação, Cadastros e Exclusão)'
+          : 'ADM • Acesso Total (Cadastros, Matriz, Lançamentos, Edição e Exclusão)';
+      }
+      if (u.role === 'readonly') {
+        return 'Somente Leitura (Consulta)';
+      }
+      if (mod === 'treinamentos') {
+        return 'Gerente • Registro, Matriz e Pré-Cadastro';
+      }
+      const p = u.permissions || {};
+      const list = [];
+      if (p.lancar) list.push('Lançar Ocorrência');
+      if (p.analise) list.push('Análise Técnica');
+      if (p.planoAcao) list.push('Plano de Ação');
+      if (p.cadastros) list.push('Cadastros/Listas');
+      return list.length > 0 ? `Gerente • ${list.join(', ')}` : 'Gerente • Sem permissões marcadas';
+    }
+
+    function isAdminUser(user = getActiveSessionUser()) {
       return Boolean(user && user.role === 'admin');
     }
 
-    function canWriteTreinamentos(user = currentSessionUser) {
-      return Boolean(user && (user.role === 'admin' || user.role === 'manager' || user.role === 'qualidade' || user.role === 'engenharia'));
+    function canWriteTreinamentos(user = moduleSessions.treinamentos) {
+      return Boolean(user && (user.role === 'admin' || user.role === 'manager'));
     }
 
-    function canLaunchOcorrencia(user = currentSessionUser) {
-      return Boolean(user && (user.role === 'admin' || user.role === 'qualidade'));
+    function canLaunchOcorrencia(user = moduleSessions.ocorrencias) {
+      if (!user) return false;
+      if (user.role === 'admin') return true;
+      if (user.role === 'manager') return Boolean(user.permissions && user.permissions.lancar);
+      return false;
     }
 
-    function canEditEngenhariaOc(user = currentSessionUser) {
-      return Boolean(user && (user.role === 'admin' || user.role === 'engenharia'));
+    function canEditEngenhariaOc(user = moduleSessions.ocorrencias) {
+      if (!user) return false;
+      if (user.role === 'admin') return true;
+      if (user.role === 'manager') return Boolean(user.permissions && user.permissions.analise);
+      return false;
     }
 
-    function canEditPlanoAcaoOc(user = currentSessionUser) {
-      return Boolean(user && (user.role === 'admin' || user.role === 'qualidade' || user.role === 'engenharia'));
+    function canEditPlanoAcaoOc(user = moduleSessions.ocorrencias) {
+      if (!user) return false;
+      if (user.role === 'admin') return true;
+      if (user.role === 'manager') return Boolean(user.permissions && user.permissions.planoAcao);
+      return false;
     }
 
-    function canManageOcLists(user = currentSessionUser) {
-      return Boolean(user && (user.role === 'admin' || user.role === 'qualidade' || user.role === 'engenharia'));
+    function canManageOcLists(user = moduleSessions.ocorrencias) {
+      if (!user) return false;
+      if (user.role === 'admin') return true;
+      if (user.role === 'manager') return Boolean(user.permissions && user.permissions.cadastros);
+      return false;
     }
 
-    function hasPermissionForScope(scope, user = currentSessionUser) {
+    function hasPermissionForScope(scope, targetModule = activeModule, user = moduleSessions[targetModule]) {
       if (!user) return false;
       switch (scope) {
         case 'admin':
           return isAdminUser(user);
+        case 'treinamentos_module':
+          return targetModule === 'treinamentos' && Boolean(user.role);
         case 'treinamentos_write':
-          return canWriteTreinamentos(user);
+          return targetModule === 'treinamentos' && canWriteTreinamentos(user);
         case 'ocorrencias_module':
-        case 'oc_plano':
-          return Boolean(user.role);
+          return targetModule === 'ocorrencias' && Boolean(user.role);
         case 'oc_launch':
-          return canLaunchOcorrencia(user);
+          return targetModule === 'ocorrencias' && canLaunchOcorrencia(user);
+        case 'oc_treat':
+          return targetModule === 'ocorrencias' && (isAdminUser(user) || (user.role === 'manager' && Boolean(user.permissions && (user.permissions.analise || user.permissions.planoAcao))));
         case 'oc_lists':
-          return canManageOcLists(user);
+          return targetModule === 'ocorrencias' && canManageOcLists(user);
         default:
-          return true;
+          return Boolean(user.role);
       }
     }
 
@@ -1920,26 +2013,88 @@
       box.textContent = message;
     }
 
-    /* =========================================================================
-       AUTENTICAÇÃO SOB DEMANDA POR MÓDULO / AÇÃO (SEM TELA INICIAL DE SENHA)
-    ========================================================================= */
-    window.requestAccess = function(scope, onGranted, title = 'Autenticação Necessária', description = 'Informe seu usuário e senha para acessar este módulo ou ação.') {
-      if (hasPermissionForScope(scope)) {
+    /**
+     * Abre a tela/visão alvo do módulo e renderiza o estado atual.
+     * Separada da validação de credenciais para evitar recursão ou retorno ao hub.
+     */
+    function activateModuleView(moduleName, viewName = null) {
+      const targetMod = moduleName === 'ocorrencias' ? 'ocorrencias' : 'treinamentos';
+      const resolvedView = viewName || (targetMod === 'ocorrencias' ? 'oc-dashboard' : 'overview');
+
+      activeModule = targetMod;
+      document.getElementById('portal-hub-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+
+      applyRolePermissionsUI();
+
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+      const targetSection = document.getElementById(`view-${resolvedView}`);
+      if (targetSection) {
+        targetSection.classList.remove('hidden');
+      } else {
+        const fallbackSection = document.getElementById(targetMod === 'ocorrencias' ? 'view-oc-dashboard' : 'view-overview');
+        if (fallbackSection) fallbackSection.classList.remove('hidden');
+      }
+
+      const activeColorClass = targetMod === 'ocorrencias' ? 'bg-indigo-600' : 'bg-blue-600';
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isCurrent = btn.dataset.nav === resolvedView && btn.dataset.module === targetMod;
+        btn.classList.remove('bg-blue-600', 'bg-indigo-600', 'text-white');
+        if (isCurrent) {
+          btn.classList.add(activeColorClass, 'text-white');
+        }
+      });
+
+      const meta = {
+        overview: ['Visão Geral & Indicadores (Treinamentos)', 'Monitoramento executivo de conformidade, reciclagens e aptidão operacional.'],
+        'aptidao-etapa': ['Aptidão por Etapa / Posto', 'Auditoria de liberação e pendências por posto de trabalho.'],
+        'historico-colab': ['Histórico por Colaborador', 'Consulta individual de capacitações e postos habilitados.'],
+        registro: ['Registro de Treinamentos', 'Lançamento de treinamentos realizados por colaborador.'],
+        matriz: ['Matriz Treinamento × Etapa', 'Definição de treinamentos obrigatórios por posto de trabalho.'],
+        'pre-cadastro': ['Pré-Cadastro Mestre', 'Criação, edição, ativação, desativação e exclusão de treinamentos, colaboradores e etapas.'],
+        'oc-dashboard': ['Dashboard & KPIs — Ocorrências REV2', 'Indicadores consolidados por cliente, modelo, tipo de ocorrência e status de tratativa.'],
+        'oc-lista': ['Registros & Tratativas de Ocorrências', 'Consulta filtrada, análise técnica e plano de ação conforme permissões.'],
+        'oc-nova': ['Lançar Nova Ocorrência (REV2)', 'Registro de não conformidade ou ocorrência operacional.'],
+        'oc-cadastros': ['Listas Auxiliares — Ocorrências', 'Gerenciamento de clientes, modelos, tipos de ocorrência e setores.'],
+        usuarios: ['Usuários & Permissões do Módulo (ADM)', 'Criação de usuários (ADM, Gerente e Somente Leitura) e permissões granulares de Ocorrências.']
+      };
+
+      const info = meta[resolvedView] || ['Portal Integrado AST', 'Gestão Unificada'];
+      document.getElementById('page-title').textContent = info[0];
+      document.getElementById('page-subtitle').textContent = info[1];
+
+      if (window.innerWidth < 1024) {
+        document.getElementById('nav-treinamentos').classList.add('hidden');
+        document.getElementById('nav-ocorrencias').classList.add('hidden');
+      }
+
+      refreshAllViews();
+    }
+
+    window.requestAccess = function(scope, onGranted, title = 'Autenticação do Módulo', description = 'Informe seu usuário e senha para acessar este módulo ou ação.', targetModule = activeModule) {
+      const resolvedModule = (targetModule === 'ocorrencias' || targetModule === 'treinamentos')
+        ? targetModule
+        : (typeof targetModule === 'string' && targetModule.startsWith('oc_') ? 'ocorrencias' : activeModule);
+
+      const activeUser = moduleSessions[resolvedModule] || null;
+      if (hasPermissionForScope(scope, resolvedModule, activeUser)) {
         if (typeof onGranted === 'function') onGranted();
         return;
       }
 
-      pendingAuthRequest = { scope, onGranted };
+      pendingAuthRequest = { scope, targetModule: resolvedModule, onGranted };
       setAuthFeedback('');
-      document.getElementById('auth-modal-scope').textContent = currentSessionUser
-        ? `SESSÃO ATUAL: ${currentSessionUser.username} (${getRoleLabel(currentSessionUser.role)})`
-        : 'ACESSO RESTRITO DO MÓDULO';
+
+      const modLabel = resolvedModule === 'ocorrencias' ? 'OCORRÊNCIAS (REV2)' : 'TREINAMENTOS (REV6)';
+      document.getElementById('auth-modal-scope').textContent = activeUser
+        ? `MÓDULO ${modLabel} • SESSÃO: ${activeUser.username} (${getRoleLabel(activeUser.role, resolvedModule)})`
+        : `MÓDULO ${modLabel} • SEM SESSÃO ATIVA`;
       document.getElementById('auth-modal-title').textContent = title;
       document.getElementById('auth-modal-desc').textContent = description;
 
       const userInput = document.getElementById('auth-modal-username');
       const passInput = document.getElementById('auth-modal-password');
-      userInput.value = currentSessionUser ? currentSessionUser.username : 'ADM';
+      userInput.value = activeUser ? activeUser.username : 'ADM';
       passInput.value = '';
       document.getElementById('auth-modal').classList.remove('hidden');
       setTimeout(() => {
@@ -1953,6 +2108,10 @@
       document.getElementById('auth-modal').classList.add('hidden');
     };
 
+    /**
+     * Valida credenciais no módulo alvo e, se o usuário for ADM (ou tiver sessão válida no outro módulo),
+     * mantém a sessão sincronizada entre os módulos quando aplicável.
+     */
     window.handleAuthModalSubmit = async function(e) {
       e.preventDefault();
       const submitBtn = document.getElementById('auth-modal-submit-btn');
@@ -1962,18 +2121,31 @@
         setAuthFeedback('');
         await ensureDefaultAdminAccount(appData);
 
-        const usernameInput = document.getElementById('auth-modal-username').value.trim().toUpperCase();
-        const passwordInput = document.getElementById('auth-modal-password').value;
+        const req = pendingAuthRequest || { scope: `${activeModule}_module`, targetModule: activeModule, onGranted: null };
+        const targetMod = (req.targetModule === 'ocorrencias' || req.targetModule === 'treinamentos')
+          ? req.targetModule
+          : activeModule;
+        const usernameInput = (document.getElementById('auth-modal-username').value || '').trim().toUpperCase();
+        const passwordInput = document.getElementById('auth-modal-password').value || '';
 
-        let userRecord = appData.users.find(u => String(u.username || '').trim().toUpperCase() === usernameInput);
+        // Busca no módulo alvo; se não encontrado, verifica se existe conta com mesmo login no outro módulo
+        let userRecord = appData.users.find(
+          u => String(u.username || '').trim().toUpperCase() === usernameInput && (u.module || 'treinamentos') === targetMod
+        );
 
-        // Fallback de segurança para garantir que a conta ADM sempre exista
+        const otherMod = targetMod === 'ocorrencias' ? 'treinamentos' : 'ocorrencias';
+        const crossModRecord = appData.users.find(
+          u => String(u.username || '').trim().toUpperCase() === usernameInput && (u.module || 'treinamentos') === otherMod
+        );
+
         if (!userRecord && usernameInput === DEFAULT_ADMIN_USER) {
           const defaultHash = await hashPassword(DEFAULT_ADMIN_PASS);
           userRecord = {
-            id: 'usr_adm_root',
+            id: `usr_adm_${targetMod}`,
+            module: targetMod,
             username: DEFAULT_ADMIN_USER,
             role: 'admin',
+            permissions: { lancar: true, analise: true, planoAcao: true, cadastros: true },
             passwordHash: defaultHash,
             createdAt: getRelativeDateISO(0),
             isRootAdmin: true
@@ -1981,50 +2153,86 @@
           appData.users.unshift(userRecord);
         }
 
-        if (!userRecord) {
-          setAuthFeedback(`Usuário "${usernameInput}" não encontrado. Use ADM (senha padrão: ADMIN123) ou crie o usuário na tela de Usuários.`, 'error');
-          showToast('Usuário não encontrado.', 'error');
+        const recordToValidate = userRecord || crossModRecord;
+        if (!recordToValidate) {
+          const modName = targetMod === 'ocorrencias' ? 'Ocorrências' : 'Treinamentos';
+          setAuthFeedback(`Usuário "${usernameInput}" não encontrado.`, 'error');
+          showToast(`Usuário não encontrado em ${modName}.`, 'error');
           return;
         }
 
-        const passwordOk = await verifyUserPassword(userRecord, passwordInput);
+        const passwordOk = await verifyUserPassword(recordToValidate, passwordInput);
         if (!passwordOk) {
           setAuthFeedback('Senha incorreta. Para a conta ADM, a senha padrão é ADMIN123.', 'error');
           showToast('Senha incorreta.', 'error');
           return;
         }
 
+        // Se o usuário existe no outro módulo com a mesma senha, sincroniza a senha para o módulo alvo se necessário
+        if (!userRecord && crossModRecord) {
+          userRecord = {
+            id: `usr_${targetMod}_${Date.now()}`,
+            module: targetMod,
+            username: crossModRecord.username,
+            role: crossModRecord.role,
+            permissions: crossModRecord.role === 'admin'
+              ? { lancar: true, analise: true, planoAcao: true, cadastros: true }
+              : { ...(crossModRecord.permissions || {}) },
+            passwordHash: crossModRecord.passwordHash,
+            createdAt: getRelativeDateISO(0),
+            isRootAdmin: Boolean(crossModRecord.isRootAdmin)
+          };
+          appData.users.push(userRecord);
+          await saveData();
+        }
+
         const candidateUser = {
           id: userRecord.id,
+          module: targetMod,
           username: userRecord.username,
-          role: userRecord.role
+          role: userRecord.role,
+          permissions: { ...(userRecord.permissions || {}) }
         };
 
-        const req = pendingAuthRequest;
-        if (req && !hasPermissionForScope(req.scope, candidateUser)) {
-          setAuthFeedback(`O perfil "${getRoleLabel(candidateUser.role)}" não possui alçada para esta ação.`, 'error');
-          showToast(`Perfil sem permissão para esta ação.`, 'error');
+        if (!hasPermissionForScope(req.scope, targetMod, candidateUser)) {
+          setAuthFeedback(`O perfil "${getRoleLabel(candidateUser.role, targetMod)}" não tem permissão para esta ação neste módulo.`, 'error');
+          showToast('Perfil sem permissão para esta ação.', 'error');
           return;
         }
 
-        currentSessionUser = candidateUser;
-        const callback = req && typeof req.onGranted === 'function' ? req.onGranted : null;
+        moduleSessions[targetMod] = candidateUser;
+        if (candidateUser.role === 'admin') {
+          const matchingOther = appData.users.find(
+            u => String(u.username || '').trim().toUpperCase() === candidateUser.username && (u.module || 'treinamentos') === otherMod
+          );
+          if (matchingOther) {
+            moduleSessions[otherMod] = {
+              id: matchingOther.id,
+              module: otherMod,
+              username: matchingOther.username,
+              role: matchingOther.role,
+              permissions: { ...(matchingOther.permissions || {}) }
+            };
+          }
+        }
+
+        const callback = typeof req.onGranted === 'function' ? req.onGranted : null;
         pendingAuthRequest = null;
 
         document.getElementById('auth-modal-password').value = '';
         setAuthFeedback('');
         document.getElementById('auth-modal').classList.add('hidden');
-        applyRolePermissionsUI();
-        showToast(`Acesso liberado para ${currentSessionUser.username}!`, 'success');
+
+        showToast(`Acesso liberado em ${targetMod === 'ocorrencias' ? 'Ocorrências' : 'Treinamentos'} para ${candidateUser.username}!`, 'success');
 
         if (callback) {
           callback();
         } else {
-          showPortalHub();
+          activateModuleView(targetMod);
         }
       } catch (err) {
         console.error('Erro na autenticação:', err);
-        setAuthFeedback('Ocorreu um erro ao validar o acesso. Tente novamente.', 'error');
+        setAuthFeedback(`Erro interno na validação: ${err && err.message ? err.message : 'tente novamente.'}`, 'error');
       } finally {
         if (submitBtn) submitBtn.disabled = false;
       }
@@ -2034,13 +2242,9 @@
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('portal-hub-screen').classList.remove('hidden');
 
-      if (currentSessionUser) {
-        document.getElementById('hub-lock-btn').classList.remove('hidden');
-      } else {
-        document.getElementById('hub-lock-btn').classList.add('hidden');
-      }
+      const hasAnySession = Boolean(moduleSessions.treinamentos || moduleSessions.ocorrencias);
+      document.getElementById('hub-lock-btn').classList.toggle('hidden', !hasAnySession);
 
-      // Resumos nos cards do Hub
       document.getElementById('hub-oc-total').textContent = appData.ocorrencias.length;
       document.getElementById('hub-oc-aguardando').textContent = appData.ocorrencias.filter(o => o.status === 'AGUARDANDO ANALISE').length;
       document.getElementById('hub-oc-concluidas').textContent = appData.ocorrencias.filter(o => o.status === 'CONCLUIDO').length;
@@ -2049,45 +2253,54 @@
       document.getElementById('hub-tr-colabs').textContent = appData.colaboradores.filter(c => c.ativo).length;
       document.getElementById('hub-tr-regs').textContent = appData.registros.length;
 
-      document.getElementById('hub-oc-perm-label').textContent = currentSessionUser
-        ? `Sessão: ${currentSessionUser.username} (${getRoleLabel(currentSessionUser.role)})`
-        : 'Senha solicitada ao abrir o módulo';
+      document.getElementById('hub-oc-perm-label').textContent = moduleSessions.ocorrencias
+        ? `Sessão Ocorrências: ${moduleSessions.ocorrencias.username} (${getRoleLabel(moduleSessions.ocorrencias.role, 'ocorrencias')})`
+        : 'Login próprio: ADM, Gerente ou Somente Leitura';
 
-      document.getElementById('hub-tr-perm-label').textContent = currentSessionUser
-        ? `Sessão: ${currentSessionUser.username} (${getRoleLabel(currentSessionUser.role)})`
-        : 'Consulta aberta • Senha por módulo';
+      document.getElementById('hub-tr-perm-label').textContent = moduleSessions.treinamentos
+        ? `Sessão Treinamentos: ${moduleSessions.treinamentos.username} (${getRoleLabel(moduleSessions.treinamentos.role, 'treinamentos')})`
+        : 'Login próprio: ADM, Gerente ou Somente Leitura';
     };
 
     window.enterModule = function(moduleName, initialView = null) {
-      activeModule = moduleName;
-      document.getElementById('portal-hub-screen').classList.add('hidden');
-      document.getElementById('app-shell').classList.remove('hidden');
+      const targetMod = moduleName === 'ocorrencias' ? 'ocorrencias' : 'treinamentos';
+      const targetView = initialView || (targetMod === 'ocorrencias' ? 'oc-dashboard' : 'overview');
 
-      applyRolePermissionsUI();
-
-      if (initialView) {
-        switchView(initialView);
-      } else if (moduleName === 'ocorrencias') {
-        switchView('oc-dashboard');
-      } else {
-        switchView('overview');
+      if (!moduleSessions[targetMod]) {
+        const modTitle = targetMod === 'ocorrencias'
+          ? 'Entrar no Módulo de Ocorrências (REV2)'
+          : 'Entrar no Módulo de Treinamentos (REV6)';
+        const modDesc = targetMod === 'ocorrencias'
+          ? 'Informe seu usuário e senha do módulo de Ocorrências (ADM, Gerente ou Somente Leitura).'
+          : 'Informe seu usuário e senha do módulo de Treinamentos (ADM, Gerente ou Somente Leitura).';
+        requestAccess(
+          `${targetMod}_module`,
+          () => activateModuleView(targetMod, targetView),
+          modTitle,
+          modDesc,
+          targetMod
+        );
+        return;
       }
+
+      activateModuleView(targetMod, targetView);
     };
 
     window.logoutApp = function() {
-      currentSessionUser = null;
+      const closedMod = activeModule;
+      moduleSessions[closedMod] = null;
       applyRolePermissionsUI();
       showPortalHub();
-      showToast('Sessão bloqueada. A senha será solicitada ao acessar módulos ou ações restritas.', 'info');
+      showToast(`Sessão do módulo de ${closedMod === 'ocorrencias' ? 'Ocorrências' : 'Treinamentos'} encerrada.`, 'info');
     };
 
     function applyRolePermissionsUI() {
-      const role = currentSessionUser ? currentSessionUser.role : 'guest';
+      const sessionUser = getActiveSessionUser();
+      const role = sessionUser ? sessionUser.role : 'guest';
 
-      document.getElementById('sidebar-user-name').textContent = currentSessionUser ? currentSessionUser.username : 'Consulta Livre';
-      document.getElementById('sidebar-user-role').textContent = currentSessionUser ? getRoleLabel(role) : 'Senha solicitada por módulo';
+      document.getElementById('sidebar-user-name').textContent = sessionUser ? sessionUser.username : 'Não autenticado';
+      document.getElementById('sidebar-user-role').textContent = sessionUser ? getRoleLabel(role, activeModule) : 'Login por módulo';
 
-      // Identidade visual do módulo na barra lateral
       const brandIcon = document.getElementById('sidebar-brand-icon');
       const brandCode = document.getElementById('sidebar-brand-code');
       const brandTitle = document.getElementById('sidebar-brand-title');
@@ -2110,90 +2323,83 @@
         document.getElementById('nav-treinamentos').classList.remove('hidden');
       }
 
-      // Badge do topo
       const topBadge = document.getElementById('role-topbar-badge');
       if (role === 'admin') {
         topBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800';
-        topBadge.innerHTML = `<i class="fa-solid fa-shield-halved mr-1"></i> ADM: ${currentSessionUser.username}`;
-      } else if (role === 'qualidade') {
-        topBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800';
-        topBadge.innerHTML = `<i class="fa-solid fa-award mr-1"></i> Qualidade: ${currentSessionUser.username}`;
-      } else if (role === 'engenharia') {
-        topBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
-        topBadge.innerHTML = `<i class="fa-solid fa-microchip mr-1"></i> Engenharia: ${currentSessionUser.username}`;
+        topBadge.innerHTML = `<i class="fa-solid fa-shield-halved mr-1"></i> ADM: ${sessionUser.username}`;
       } else if (role === 'manager') {
-        topBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800';
-        topBadge.innerHTML = `<i class="fa-solid fa-user-pen mr-1"></i> Gerencial: ${currentSessionUser.username}`;
+        topBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+        topBadge.innerHTML = `<i class="fa-solid fa-user-pen mr-1"></i> Gerente: ${sessionUser.username}`;
       } else if (role === 'readonly') {
         topBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-800';
-        topBadge.innerHTML = `<i class="fa-solid fa-eye mr-1"></i> Somente Leitura: ${currentSessionUser.username}`;
+        topBadge.innerHTML = `<i class="fa-solid fa-eye mr-1"></i> Somente Leitura: ${sessionUser.username}`;
       } else {
-        topBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
-        topBadge.innerHTML = `<i class="fa-solid fa-lock-open mr-1"></i> Consulta Livre • Senha por Módulo`;
+        topBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700';
+        topBadge.innerHTML = `<i class="fa-solid fa-lock mr-1"></i> Sem sessão`;
       }
 
-      // Ferramentas exclusivas de ADM só aparecem quando autenticado como ADM
-      const adm = isAdminUser();
+      const adm = isAdminUser(sessionUser);
+      const canTrWrite = canWriteTreinamentos(moduleSessions.treinamentos);
+      const canOcLaunch = canLaunchOcorrencia(moduleSessions.ocorrencias);
+      const canOcLists = canManageOcLists(moduleSessions.ocorrencias);
+
+      // Visibilidade de menus conforme perfil do módulo
+      document.querySelectorAll('#nav-treinamentos [data-nav="registro"], #nav-treinamentos [data-nav="matriz"], #nav-treinamentos [data-nav="pre-cadastro"]').forEach(el => {
+        el.classList.toggle('hidden', !canTrWrite);
+      });
+      document.getElementById('tr-mgr-group').classList.toggle('hidden', !canTrWrite);
+
+      document.querySelectorAll('#nav-treinamentos [data-nav="usuarios"], #nav-ocorrencias [data-nav="usuarios"]').forEach(el => {
+        el.classList.toggle('hidden', !adm);
+      });
+      document.getElementById('tr-adm-group').classList.toggle('hidden', !adm);
+      document.getElementById('oc-adm-group').classList.toggle('hidden', !adm);
+
+      const ocNovaBtn = document.querySelector('#nav-ocorrencias [data-nav="oc-nova"]');
+      const ocCadBtn = document.querySelector('#nav-ocorrencias [data-nav="oc-cadastros"]');
+      if (ocNovaBtn) ocNovaBtn.classList.toggle('hidden', !canOcLaunch);
+      if (ocCadBtn) ocCadBtn.classList.toggle('hidden', !canOcLists);
+      document.getElementById('oc-op-group').classList.toggle('hidden', !canOcLaunch && !canOcLists);
+
+      const ocNovaTopo = document.getElementById('oc-btn-nova-topo');
+      if (ocNovaTopo) ocNovaTopo.classList.toggle('hidden', !canOcLaunch);
+
+      const newRegBtn = document.getElementById('overview-new-reg-btn');
+      if (newRegBtn) newRegBtn.classList.toggle('hidden', !canTrWrite);
+
       document.getElementById('admin-sidebar-tools').classList.toggle('hidden', !adm);
       const thRegAcao = document.getElementById('th-registro-acao');
       if (thRegAcao) thRegAcao.classList.toggle('hidden', !adm);
     }
 
     window.switchView = function(viewName) {
-      if (['registro', 'matriz', 'pre-cadastro'].includes(viewName) && !hasPermissionForScope('treinamentos_write')) {
-        requestAccess('treinamentos_write', () => switchView(viewName));
+      if (!moduleSessions[activeModule]) {
+        enterModule(activeModule, viewName);
         return;
       }
-      if (viewName === 'oc-nova' && !hasPermissionForScope('oc_launch')) {
-        requestAccess('oc_launch', () => switchView(viewName));
+
+      if (['registro', 'matriz', 'pre-cadastro'].includes(viewName) && !hasPermissionForScope('treinamentos_write', 'treinamentos')) {
+        showToast('Seu perfil neste módulo não permite acessar cadastros ou lançamentos.', 'warning');
+        activateModuleView('treinamentos', 'overview');
         return;
       }
-      if (viewName === 'oc-cadastros' && !hasPermissionForScope('oc_lists')) {
-        requestAccess('oc_lists', () => switchView(viewName));
+      if (viewName === 'oc-nova' && !hasPermissionForScope('oc_launch', 'ocorrencias')) {
+        showToast('Seu perfil não possui permissão para lançar ocorrências.', 'warning');
+        activateModuleView('ocorrencias', 'oc-dashboard');
+        return;
+      }
+      if (viewName === 'oc-cadastros' && !hasPermissionForScope('oc_lists', 'ocorrencias')) {
+        showToast('Seu perfil não possui permissão para gerenciar listas auxiliares.', 'warning');
+        activateModuleView('ocorrencias', 'oc-dashboard');
         return;
       }
       if (viewName === 'usuarios' && !isAdminUser()) {
-        requestAccess('admin', () => switchView(viewName));
+        showToast('Apenas o ADM do módulo pode gerenciar usuários.', 'error');
+        activateModuleView(activeModule, activeModule === 'ocorrencias' ? 'oc-dashboard' : 'overview');
         return;
       }
 
-      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
-      const target = document.getElementById(`view-${viewName}`);
-      if (target) target.classList.remove('hidden');
-
-      const activeColorClass = activeModule === 'ocorrencias' ? 'bg-indigo-600' : 'bg-blue-600';
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const isCurrent = btn.dataset.nav === viewName && btn.dataset.module === activeModule;
-        btn.classList.remove('bg-blue-600', 'bg-indigo-600', 'text-white');
-        if (isCurrent) {
-          btn.classList.add(activeColorClass, 'text-white');
-        }
-      });
-
-      const meta = {
-        overview: ['Visão Geral & Indicadores (Treinamentos)', 'Monitoramento executivo de conformidade, reciclagens e aptidão operacional.'],
-        'aptidao-etapa': ['Aptidão por Etapa / Posto', 'Auditoria de liberação e pendências por posto de trabalho.'],
-        'historico-colab': ['Histórico por Colaborador', 'Consulta individual de capacitações e postos habilitados.'],
-        registro: ['Registro de Treinamentos', 'Lançamento de treinamentos realizados por colaborador.'],
-        matriz: ['Matriz Treinamento × Etapa', 'Definição de treinamentos obrigatórios por posto de trabalho.'],
-        'pre-cadastro': ['Pré-Cadastro Mestre', 'Criação, edição, ativação, desativação e exclusão de treinamentos, colaboradores e etapas.'],
-        'oc-dashboard': ['Dashboard & KPIs — Ocorrências REV2', 'Indicadores consolidados por cliente, modelo, tipo de ocorrência e status de tratativa.'],
-        'oc-lista': ['Registros & Tratativas de Ocorrências', 'Consulta filtrada, análise técnica (Engenharia) e plano de ação (Qualidade / Engenharia).'],
-        'oc-nova': ['Lançar Nova Ocorrência (REV2)', 'Registro de não conformidade ou ocorrência operacional (Qualidade / ADM).'],
-        'oc-cadastros': ['Listas Auxiliares — Ocorrências', 'Gerenciamento de clientes, modelos, tipos de ocorrência e setores.'],
-        usuarios: ['Usuários & Controle de Senhas (ADM)', 'Criação, alteração de senhas e definição de alçadas para ambos os sistemas.']
-      };
-
-      const info = meta[viewName] || ['Portal Integrado AST', 'Gestão Unificada'];
-      document.getElementById('page-title').textContent = info[0];
-      document.getElementById('page-subtitle').textContent = info[1];
-
-      if (window.innerWidth < 1024) {
-        document.getElementById('nav-treinamentos').classList.add('hidden');
-        document.getElementById('nav-ocorrencias').classList.add('hidden');
-      }
-
-      refreshAllViews();
+      activateModuleView(activeModule, viewName);
     };
 
     window.toggleMobileNav = function() {
@@ -2218,7 +2424,7 @@
     window.handleAddOcorrencia = async function(e) {
       e.preventDefault();
       if (!canLaunchOcorrencia()) {
-        showToast('Apenas Qualidade ou ADM podem lançar novas ocorrências.', 'error');
+        showToast('Seu usuário não tem permissão para lançar ocorrências.', 'error');
         return;
       }
 
@@ -2236,6 +2442,7 @@
 
       const acaoInicial = document.getElementById('oc-acao-inicial').value.trim().toUpperCase();
       const statusInicial = document.getElementById('oc-status-inicial').value;
+      const actor = getActiveSessionUser();
 
       appData.ocorrencias.unshift({
         id: 'oc_' + Date.now(),
@@ -2254,10 +2461,10 @@
         parecerEngenharia: '',
         responsavelEngenharia: '',
         planoAcao: acaoInicial,
-        responsavelAcao: acaoInicial ? currentSessionUser.username : '',
+        responsavelAcao: acaoInicial && actor ? actor.username : '',
         prazoAcao: '',
         status: statusInicial,
-        criadoPor: currentSessionUser.username
+        criadoPor: actor ? actor.username : 'SISTEMA'
       });
 
       await saveData();
@@ -2294,19 +2501,20 @@
 
       const canEng = canEditEngenhariaOc();
       const canPA = canEditPlanoAcaoOc();
+      const actor = getActiveSessionUser();
 
       const causaEl = document.getElementById('oc-edit-causa');
       const parecerEl = document.getElementById('oc-edit-parecer');
       const respEngEl = document.getElementById('oc-edit-resp-eng');
       causaEl.value = oc.causaRaiz || '';
       parecerEl.value = oc.parecerEngenharia || '';
-      respEngEl.value = oc.responsavelEngenharia || (canEng ? currentSessionUser.username : '');
+      respEngEl.value = oc.responsavelEngenharia || (canEng && actor ? actor.username : '');
       causaEl.disabled = !canEng;
       parecerEl.disabled = !canEng;
       respEngEl.disabled = !canEng;
 
       const engBadge = document.getElementById('oc-eng-lock-badge');
-      engBadge.textContent = canEng ? 'Editável (Engenharia / ADM)' : 'Somente Leitura';
+      engBadge.textContent = canEng ? 'Permitido' : 'Sem Permissão';
       engBadge.className = canEng
         ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200 text-amber-900'
         : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700';
@@ -2316,7 +2524,7 @@
       const prazoEl = document.getElementById('oc-edit-prazo');
       const statusEl = document.getElementById('oc-edit-status');
       acaoEl.value = oc.planoAcao || '';
-      respAcaoEl.value = oc.responsavelAcao || (canPA ? currentSessionUser.username : '');
+      respAcaoEl.value = oc.responsavelAcao || (canPA && actor ? actor.username : '');
       prazoEl.value = oc.prazoAcao || '';
       statusEl.value = oc.status || 'AGUARDANDO ANALISE';
 
@@ -2326,7 +2534,7 @@
       statusEl.disabled = !canPA;
 
       const paBadge = document.getElementById('oc-pa-lock-badge');
-      paBadge.textContent = canPA ? 'Editável (Qualidade / Eng. / ADM)' : 'Somente Leitura';
+      paBadge.textContent = canPA ? 'Permitido' : 'Sem Permissão';
       paBadge.className = canPA
         ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-200 text-blue-900'
         : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700';
@@ -2492,7 +2700,6 @@
             </tr>`).join('')
         : `<tr><td colspan="8" class="text-center text-slate-500 py-6">Nenhuma ocorrência pendente no momento.</td></tr>`;
 
-      // Preenche selects de formulário e filtros
       const aux = appData.ocorrenciasAux;
       const fillSel = (id, arr, emptyLabel = null) => {
         const el = document.getElementById(id);
@@ -2512,8 +2719,7 @@
 
       renderOcLista();
 
-      // Listas auxiliares
-      const adm = isAdminUser();
+      const adm = isAdminUser(moduleSessions.ocorrencias);
       ['clientes', 'modelos', 'tiposOcorrencia', 'setores'].forEach(key => {
         const box = document.getElementById(`oc-list-${key}`);
         if (!box) return;
@@ -2544,22 +2750,15 @@
 
       document.getElementById('oc-lista-count').textContent = filtered.length;
       const roleHint = document.getElementById('oc-role-hint');
+      const ocSession = moduleSessions.ocorrencias;
       if (roleHint) {
-        if (!currentSessionUser) {
-          roleHint.textContent = 'Consulta livre • Senha solicitada ao editar Análise ou Plano de Ação';
-        } else {
-          const r = currentSessionUser.role;
-          roleHint.textContent = r === 'admin'
-            ? 'Alçada ADM: Lançamento, Análise, Plano de Ação e Exclusão'
-            : r === 'qualidade'
-              ? 'Alçada Qualidade: Lançamento e Plano de Ação'
-              : r === 'engenharia'
-                ? 'Alçada Engenharia: Análise Técnica e Plano de Ação'
-                : 'Alçada Somente Leitura';
-        }
+        roleHint.textContent = ocSession
+          ? `${ocSession.username} • ${formatUserPermissionsSummary(ocSession)}`
+          : 'Sem sessão ativa no módulo de Ocorrências';
       }
 
-      const adm = isAdminUser();
+      const adm = isAdminUser(ocSession);
+      const canTreat = adm || (ocSession && ocSession.role === 'manager' && ocSession.permissions && (ocSession.permissions.analise || ocSession.permissions.planoAcao));
       const tbody = document.getElementById('oc-lista-tbody');
       tbody.innerHTML = filtered.length
         ? filtered.map(o => `
@@ -2574,8 +2773,8 @@
               <td class="py-3 px-3 text-slate-700 max-w-xs truncate" title="${escapeHTML(o.descricao)}">${escapeHTML(o.descricao)}</td>
               <td class="py-3 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getOcStatusBadge(o.status)}">${escapeHTML(o.status)}</span></td>
               <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
-                <button type="button" onclick="requestAccess('oc_plano', () => openOcModal('${o.id}'), 'Tratar / Analisar Ocorrência (${escapeHTML(o.protocolo)})', 'Informe a senha de Engenharia, Qualidade ou ADM para registrar análise ou plano de ação.')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition">
-                  Analisar / Ação
+                <button type="button" onclick="openOcModal('${o.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition">
+                  ${canTreat ? 'Análise / Ação' : 'Visualizar'}
                 </button>
                 ${adm ? `<button type="button" onclick="deleteOcorrencia('${o.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">Excluir</button>` : ''}
               </td>
@@ -2836,12 +3035,39 @@
     };
 
     /* =========================================================================
-       GESTÃO DE USUÁRIOS & SENHAS (EXCLUSIVO ADM)
+       GESTÃO DE USUÁRIOS & PERMISSÕES POR MÓDULO (EXCLUSIVO ADM)
     ========================================================================= */
+    window.syncNewUserRoleOptions = function() {
+      const mod = document.getElementById('new-user-module').value;
+      const roleSel = document.getElementById('new-user-role');
+      const prevRole = roleSel.value;
+
+      roleSel.innerHTML = `
+        <option value="readonly">Somente Leitura</option>
+        <option value="manager">Gerente</option>
+        <option value="admin">ADM</option>
+      `;
+      if (['readonly', 'manager', 'admin'].includes(prevRole)) {
+        roleSel.value = prevRole;
+      } else {
+        roleSel.value = 'manager';
+      }
+      syncOcGerentePermissionsBox();
+    };
+
+    window.syncOcGerentePermissionsBox = function() {
+      const mod = document.getElementById('new-user-module').value;
+      const role = document.getElementById('new-user-role').value;
+      const box = document.getElementById('oc-gerente-perms-box');
+      if (!box) return;
+      box.classList.toggle('hidden', !(mod === 'ocorrencias' && role === 'manager'));
+    };
+
     window.handleCreateUser = async function(e) {
       e.preventDefault();
       if (!isAdminUser()) return;
 
+      const mod = document.getElementById('new-user-module').value;
       const username = document.getElementById('new-user-login').value.trim().toUpperCase();
       const role = document.getElementById('new-user-role').value;
       const password = document.getElementById('new-user-pass').value;
@@ -2850,16 +3076,29 @@
         showToast('Informe login válido e senha com no mínimo 4 caracteres.', 'warning');
         return;
       }
-      if (appData.users.some(u => String(u.username || '').trim().toUpperCase() === username)) {
-        showToast(`O usuário "${username}" já existe.`, 'error');
+      if (appData.users.some(u => String(u.username || '').trim().toUpperCase() === username && (u.module || 'treinamentos') === mod)) {
+        showToast(`O usuário "${username}" já existe neste módulo.`, 'error');
         return;
       }
+
+      const permissions = mod === 'ocorrencias' && role === 'manager'
+        ? {
+            lancar: document.getElementById('perm-oc-lancar').checked,
+            analise: document.getElementById('perm-oc-analise').checked,
+            planoAcao: document.getElementById('perm-oc-plano').checked,
+            cadastros: document.getElementById('perm-oc-cadastros').checked
+          }
+        : mod === 'ocorrencias' && role === 'admin'
+          ? { lancar: true, analise: true, planoAcao: true, cadastros: true }
+          : {};
 
       const passwordHash = await hashPassword(password);
       appData.users.push({
         id: 'usr_' + Date.now(),
+        module: mod,
         username,
         role,
+        permissions,
         passwordHash,
         createdAt: getRelativeDateISO(0),
         isRootAdmin: false
@@ -2867,8 +3106,9 @@
 
       await saveData();
       e.target.reset();
+      syncNewUserRoleOptions();
       renderUsuariosView();
-      showToast(`Usuário ${username} criado!`, 'success');
+      showToast(`Usuário ${username} (${getRoleLabel(role, mod)}) criado em ${mod === 'ocorrencias' ? 'Ocorrências' : 'Treinamentos'}!`, 'success');
     };
 
     window.handleResetUserPassword = async function(userId) {
@@ -2912,23 +3152,26 @@
       const tbody = document.getElementById('usuarios-tbody');
       if (!tbody) return;
 
+      syncNewUserRoleOptions();
+
       tbody.innerHTML = appData.users.map(u => {
+        const mod = u.module || 'treinamentos';
+        const modBadge = mod === 'ocorrencias'
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">OCORRÊNCIAS</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">TREINAMENTOS</span>';
         const badgeClass = u.role === 'admin'
           ? 'bg-rose-100 text-rose-800'
-          : u.role === 'qualidade'
-            ? 'bg-indigo-100 text-indigo-800'
-            : u.role === 'engenharia'
-              ? 'bg-amber-100 text-amber-800'
-              : u.role === 'manager'
-                ? 'bg-sky-100 text-sky-800'
-                : 'bg-slate-200 text-slate-800';
+          : u.role === 'manager'
+            ? 'bg-amber-100 text-amber-800'
+            : 'bg-slate-200 text-slate-800';
         return `
           <tr>
+            <td class="py-3 px-3.5">${modBadge}</td>
             <td class="py-3 px-3.5 font-extrabold text-slate-900">
               ${escapeHTML(u.username)}
               ${u.isRootAdmin ? '<span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">Principal</span>' : ''}
             </td>
-            <td class="py-3 px-3.5"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeClass}">${getRoleLabel(u.role)}</span></td>
+            <td class="py-3 px-3.5"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeClass}">${escapeHTML(formatUserPermissionsSummary(u))}</span></td>
             <td class="py-3 px-3.5 text-slate-600">${u.createdAt || '-'}</td>
             <td class="py-3 px-3.5 text-right">
               <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
@@ -3590,7 +3833,6 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
-      // Converte automaticamente para MAIÚSCULAS tudo o que for digitado em campos de texto e textarea (exceto senhas e links)
       const linkFieldIds = new Set(['reg-material', 'cad-treino-link', 'edit-tr-link', 'oc-evidencia-link']);
       document.addEventListener('input', (ev) => {
         const el = ev.target;
