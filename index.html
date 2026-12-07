@@ -682,6 +682,116 @@
           <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
             <div class="flex items-center justify-between gap-2 mb-4">
               <div>
+                <h3 class="text-base font-bold text-slate-900">Criar Novo Usuário</h3>
+                <p class="text-xs text-slate-500">Defina login, perfil de acesso e senha inicial.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">Exclusivo ADM</span>
+            </div>
+
+            <form onsubmit="handleCreateUser(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label for="new-user-login" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Login *</label>
+                <input type="text" id="new-user-login" required placeholder="EX.: SUPERVISOR01" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label for="new-user-role" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Perfil *</label>
+                <select id="new-user-role" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                  <option value="readonly">Somente Leitura</option>
+                  <option value="manager">Gerencial</option>
+                  <option value="admin">ADM</option>
+                </select>
+              </div>
+              <div>
+                <label for="new-user-pass" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Senha Inicial *</label>
+                <input type="password" id="new-user-pass" required minlength="4" placeholder="Mínimo 4 caracteres" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div class="md:col-span-3 flex justify-end">
+                <button type="submit" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-user-plus"></i> Criar Usuário
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+            <h3 class="text-base font-bold text-slate-900 mb-3">Usuários Cadastrados</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 bg-slate-50">
+                    <th class="py-3 px-3.5">Usuário</th>
+                    <th class="py-3 px-3.5">Perfil</th>
+                    <th class="py-3 px-3.5">Criado em</th>
+                    <th class="py-3 px-3.5 text-right">Gerenciar Senha / Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="usuarios-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    const DEFAULT_ADMIN_USER = 'ADM';
+    const DEFAULT_ADMIN_PASS = 'ADMIN123';
+    const LOCAL_FALLBACK_KEY = 'sgt_treinamentos_ast_rev6_local_v1';
+    const EMBEDDED_FIREBASE_CONFIG = null;
+
+    let auth = null;
+    let db = null;
+    let cloudDocRef = null;
+    let storageMode = 'local';
+    let lastKnownUpdatedAt = '';
+    let isSyncingFromRemote = false;
+    let currentSessionUser = null;
+    let currentEditContext = null;
+
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getRelativeDateISO(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().split('T')[0];
+    }
+
+    async function hashPassword(password) {
+      const text = String(password ?? '');
+      if (window.crypto && window.crypto.subtle) {
+        const enc = new TextEncoder().encode(text);
+        const buf = await window.crypto.subtle.digest('SHA-256', enc);
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      let h = 0;
+      for (let i = 0; i < text.length; i++) {
+        h = ((h << 5) - h) + text.charCodeAt(i);
+        h |= 0;
+      }
+      return 'fallback_' + Math.abs(h).toString(16);
+    }
+
+    function renderMaterialLink(rawLink) {
+      const link = String(rawLink || '').trim();
+      if (!link) return '<span class="text-slate-400">-</span>';
+      if (/^https?:\/\//i.test(link)) {
+        return `<a href="${escapeHTML(link)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline font-semibold inline-flex items-center gap-1"><i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i><span>Abrir</span></a>`;
+      }
+      return `<span class="text-slate-700" title="${escapeHTML(link)}">${escapeHTML(link)}</span>`;
+    }
+
     // Base inicial com cadastros base e dados da planilha REV6 já preenchidos segundo as regras atuais
     function getZeroedData() {
       return {
