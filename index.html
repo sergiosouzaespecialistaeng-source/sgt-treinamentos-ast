@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SGT • Controle de Treinamentos e Matriz de Competências (REV6)</title>
+  <title>Portal Integrado AST • Gestão de Treinamentos & Controle de Ocorrências</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,8 +13,9 @@
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
-    /* Força exibição visual em maiúsculas nos campos de texto (exceto senhas e links) */
-    input[type="text"]:not(#reg-material):not(#cad-treino-link):not(#edit-tr-link) {
+    /* Força exibição visual em maiúsculas nos campos de texto e textarea (exceto senhas e links) */
+    input[type="text"]:not(#reg-material):not(#cad-treino-link):not(#edit-tr-link):not(#oc-evidencia-link),
+    textarea {
       text-transform: uppercase;
     }
   </style>
@@ -24,7 +25,7 @@
   <div id="toast-container" class="fixed bottom-5 right-5 z-[200] flex flex-col gap-2 max-w-sm"></div>
 
   <!-- Modal de Confirmação -->
-  <div id="confirm-modal" class="fixed inset-0 z-[100] hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="confirm-modal" class="fixed inset-0 z-[120] hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl">
       <div class="flex items-start gap-3">
         <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
@@ -46,9 +47,9 @@
     </div>
   </div>
 
-  <!-- Modal de Edição de Cadastros (Exclusivo ADM) -->
+  <!-- Modal de Edição Genérico (Treinamentos ADM) -->
   <div id="edit-modal" class="fixed inset-0 z-[110] hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
         <h3 id="edit-modal-title" class="text-base font-bold text-slate-900">Editar Cadastro</h3>
         <button type="button" onclick="closeEditModal()" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center justify-center">
@@ -69,21 +70,277 @@
     </div>
   </div>
 
-  <!-- TELA DE LOGIN INICIAL -->
+  <!-- Modal de Análise Técnica & Plano de Ação (Ocorrências REV2) -->
+  <div id="oc-modal" class="fixed inset-0 z-[115] hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-3xl w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
+        <div>
+          <span id="oc-modal-badge" class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">OCORRÊNCIA</span>
+          <h3 id="oc-modal-title" class="text-base font-bold text-slate-900">Detalhes, Análise de Engenharia & Plano de Ação</h3>
+        </div>
+        <button type="button" onclick="closeOcModal()" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleSaveOcModal(event)" class="mt-4 space-y-4">
+        <div id="oc-modal-summary" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5"></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Bloco Engenharia -->
+          <div class="p-4 rounded-xl border border-amber-200 bg-amber-50/40 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-amber-800"><i class="fa-solid fa-microchip mr-1"></i> Análise Técnica (Engenharia)</span>
+              <span id="oc-eng-lock-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Somente Leitura</span>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Causa Raiz / Diagnóstico Técnico</label>
+              <textarea id="oc-edit-causa" rows="3" placeholder="DESCREVA A CAUSA RAIZ IDENTIFICADA..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white disabled:bg-slate-100"></textarea>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Parecer / Disposição Engenharia</label>
+              <textarea id="oc-edit-parecer" rows="2" placeholder="PARECER TÉCNICO E DISPOSIÇÃO..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white disabled:bg-slate-100"></textarea>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Responsável Engenharia</label>
+              <input type="text" id="oc-edit-resp-eng" placeholder="NOME DO ANALISTA / ENGENHEIRO" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white disabled:bg-slate-100" />
+            </div>
+          </div>
+
+          <!-- Bloco Plano de Ação (Qualidade & Engenharia) -->
+          <div class="p-4 rounded-xl border border-blue-200 bg-blue-50/40 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-blue-800"><i class="fa-solid fa-list-check mr-1"></i> Plano de Ação (Qualidade / Eng.)</span>
+              <span id="oc-pa-lock-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Somente Leitura</span>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Ação Corretiva / Preventiva</label>
+              <textarea id="oc-edit-acao" rows="3" placeholder="DESCREVA O PLANO DE AÇÃO..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white disabled:bg-slate-100"></textarea>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Responsável Ação</label>
+                <input type="text" id="oc-edit-resp-acao" placeholder="RESPONSÁVEL" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white disabled:bg-slate-100" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Prazo Plano de Ação</label>
+                <input type="date" id="oc-edit-prazo" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white disabled:bg-slate-100" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Status da Ocorrência</label>
+              <select id="oc-edit-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white disabled:bg-slate-100">
+                <option value="AGUARDANDO ANALISE">AGUARDANDO ANALISE</option>
+                <option value="EM ANALISE ENGENHARIA">EM ANALISE ENGENHARIA</option>
+                <option value="PLANO DE ACAO EM ANDAMENTO">PLANO DE ACAO EM ANDAMENTO</option>
+                <option value="AGUARDANDO VALIDACAO QUALIDADE">AGUARDANDO VALIDACAO QUALIDADE</option>
+                <option value="CONCLUIDO">CONCLUIDO</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
+          <button type="button" onclick="closeOcModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            Fechar
+          </button>
+          <button type="submit" id="oc-modal-save-btn" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-floppy-disk"></i> Salvar Atualização
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de Autenticação sob Demanda por Módulo / Ação -->
+  <div id="auth-modal" class="fixed inset-0 z-[130] hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-200">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-key"></i>
+          </div>
+          <div>
+            <span id="auth-modal-scope" class="text-[10px] font-extrabold uppercase tracking-wider text-blue-600 block">CONTROLE DE ACESSO</span>
+            <h3 id="auth-modal-title" class="text-base font-bold text-slate-900">Autenticação Necessária</h3>
+          </div>
+        </div>
+        <button type="button" onclick="closeAuthModal()" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <p id="auth-modal-desc" class="text-xs text-slate-500 mt-3">
+        Informe seu usuário e senha para prosseguir com este módulo ou ação.
+      </p>
+
+      <form onsubmit="handleAuthModalSubmit(event)" class="mt-4 space-y-3.5">
+        <div>
+          <label for="auth-modal-username" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Usuário *</label>
+          <input type="text" id="auth-modal-username" required autocomplete="username" placeholder="EX.: ADM, QUALIDADE01, ENG01..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600" />
+        </div>
+        <div>
+          <label for="auth-modal-password" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Senha *</label>
+          <input type="password" id="auth-modal-password" required autocomplete="current-password" placeholder="Digite sua senha..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeAuthModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-unlock-keyhole"></i> Validar Acesso
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       1. PORTAL DE ESCOLHA DO SISTEMA (ABERTURA DIRETA, SEM SENHA INICIAL)
+  ========================================================================= -->
+  <div id="portal-hub-screen" class="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex flex-col justify-between p-4 sm:p-8">
+    <div class="max-w-5xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 bg-slate-800/80 border border-slate-700 rounded-2xl px-5 py-3.5 text-white">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center">
+          <i class="fa-solid fa-layer-group"></i>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Portal Integrado AST</div>
+          <div class="text-sm font-extrabold">
+            <span id="hub-user-name">Consulta Livre</span>
+            <span id="hub-user-role-badge" class="ml-2 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-700 text-slate-200">Abertura direta • Senha por módulo</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="hub-storage-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 flex items-center gap-1.5">
+          <i class="fa-solid fa-database"></i>
+          <span>Sincronizado</span>
+        </span>
+        <button type="button" id="hub-users-btn" onclick="requestAccess('admin', () => enterModule('treinamentos', 'usuarios'), 'Usuários & Senhas (ADM)', 'Acesso exclusivo do administrador para gerenciar usuários e senhas.')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-users-gear"></i>
+          <span>Usuários & Senhas (ADM)</span>
+        </button>
+        <button type="button" id="hub-lock-btn" onclick="logoutApp()" class="hidden px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-700 text-slate-200 hover:bg-slate-600 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-lock text-amber-400"></i>
+          <span>Bloquear / Trocar Usuário</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="max-w-5xl w-full mx-auto my-8">
+      <div class="text-center mb-8">
+        <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-400/30">
+          Acesso Direto • Senha Solicitada por Módulo
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-3">Qual sistema deseja acessar agora?</h2>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1.5">A abertura do portal é livre para consulta; a senha é solicitada apenas ao entrar em cada módulo ou realizar operações restritas.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Card 1: Ocorrências REV2 (Solicita senha ao entrar) -->
+        <div onclick="requestAccess('ocorrencias_module', () => enterModule('ocorrencias'), 'Módulo Controle de Ocorrências (REV2)', 'Informe seu usuário e senha para acessar o módulo de Controle de Ocorrências.')" class="group cursor-pointer bg-white rounded-3xl p-7 border-2 border-transparent hover:border-indigo-500 shadow-2xl transition-all flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-5">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-700 text-white flex items-center justify-center text-2xl shadow-lg shadow-indigo-600/30 group-hover:scale-105 transition">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800"><i class="fa-solid fa-lock mr-1"></i>REV2 • AST</span>
+            </div>
+            <h3 class="text-xl font-extrabold text-slate-900 group-hover:text-indigo-700 transition">Controle de Ocorrências</h3>
+            <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+              Registro e tratativa de ocorrências operacionais e de assistência técnica, dashboards por cliente/modelo/tipo, análise técnica de Engenharia e planos de ação da Qualidade.
+            </p>
+
+            <div class="mt-5 grid grid-cols-3 gap-2 text-center">
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div id="hub-oc-total" class="text-lg font-extrabold text-slate-900">0</div>
+                <div class="text-[10px] font-bold uppercase text-slate-500">Registros</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+                <div id="hub-oc-aguardando" class="text-lg font-extrabold text-amber-800">0</div>
+                <div class="text-[10px] font-bold uppercase text-amber-700">Aguard. Análise</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                <div id="hub-oc-concluidas" class="text-lg font-extrabold text-emerald-800">0</div>
+                <div class="text-[10px] font-bold uppercase text-emerald-700">Concluídas</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+            <span id="hub-oc-perm-label" class="text-[11px] font-bold text-slate-500">Senha exigida ao abrir o módulo</span>
+            <span class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white group-hover:bg-indigo-700 transition flex items-center gap-1.5">
+              <span>Abrir Ocorrências</span>
+              <i class="fa-solid fa-arrow-right"></i>
+            </span>
+          </div>
+        </div>
+
+        <!-- Card 2: Gestão de Treinamentos REV6 (Abre direto; senha solicitada em telas/ações de gestão) -->
+        <div onclick="enterModule('treinamentos')" class="group cursor-pointer bg-white rounded-3xl p-7 border-2 border-transparent hover:border-blue-500 shadow-2xl transition-all flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-5">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white flex items-center justify-center text-2xl shadow-lg shadow-blue-600/30 group-hover:scale-105 transition">
+                <i class="fa-solid fa-graduation-cap"></i>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800">CÓD. 1997 • REV6</span>
+            </div>
+            <h3 class="text-xl font-extrabold text-slate-900 group-hover:text-blue-700 transition">Gestão de Treinamentos</h3>
+            <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+              Consulta aberta de aptidão por posto, histórico individual e alertas de validade/reciclagem (≥90%). Senha solicitada apenas ao acessar Registro, Matriz, Pré-Cadastro ou ADM.
+            </p>
+
+            <div class="mt-5 grid grid-cols-3 gap-2 text-center">
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div id="hub-tr-total" class="text-lg font-extrabold text-slate-900">0</div>
+                <div class="text-[10px] font-bold uppercase text-slate-500">Treinamentos</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200">
+                <div id="hub-tr-colabs" class="text-lg font-extrabold text-blue-800">0</div>
+                <div class="text-[10px] font-bold uppercase text-blue-700">Colaboradores</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                <div id="hub-tr-regs" class="text-lg font-extrabold text-emerald-800">0</div>
+                <div class="text-[10px] font-bold uppercase text-emerald-700">Capacitações</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+            <span id="hub-tr-perm-label" class="text-[11px] font-bold text-emerald-700">Consulta aberta • Senha por módulo</span>
+            <span class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white group-hover:bg-blue-700 transition flex items-center gap-1.5">
+              <span>Abrir Treinamentos</span>
+              <i class="fa-solid fa-arrow-right"></i>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-5xl w-full mx-auto text-center text-[11px] text-slate-500">
+      Portal Integrado AST • Engenharia & Qualidade • Sincronização Unificada
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       2. APLICAÇÃO PRINCIPAL (SIDEBAR + CONTEÚDO DO MÓDULO ATIVO)
+  ========================================================================= -->
   <div id="login-screen" class="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl border border-slate-200">
       <div class="flex items-center gap-3 mb-5">
-        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white flex items-center justify-center text-xl shadow-lg shadow-blue-600/30">
-          <i class="fa-solid fa-graduation-cap"></i>
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center text-xl shadow-lg shadow-blue-600/30">
+          <i class="fa-solid fa-layer-group"></i>
         </div>
         <div>
-          <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-600">Cód. 1997 • REV6</span>
-          <h1 class="text-lg font-extrabold text-slate-900 leading-tight">Gestão de Treinamentos</h1>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-600">Plataforma Unificada AST</span>
+          <h1 class="text-lg font-extrabold text-slate-900 leading-tight">Treinamentos & Ocorrências</h1>
         </div>
       </div>
 
       <p class="text-xs text-slate-500 mb-5">
-        Acesse com seu usuário e senha para visualizar ou gerenciar a matriz de competências.
+        Entre com seu usuário e senha únicos para acessar os módulos de <strong>Gestão de Treinamentos (REV6)</strong> e <strong>Controle de Ocorrências (REV2)</strong>.
       </p>
 
       <form onsubmit="handleAppLogin(event)" class="space-y-4">
@@ -97,25 +354,156 @@
         </div>
         <button type="submit" class="w-full py-3 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 transition flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20">
           <i class="fa-solid fa-right-to-bracket"></i>
-          <span>Entrar no Sistema</span>
+          <span>Entrar no Portal AST</span>
         </button>
       </form>
     </div>
   </div>
 
-  <!-- APLICAÇÃO PRINCIPAL -->
+  <!-- =========================================================================
+       2. PORTAL DE ESCOLHA DO SISTEMA (APÓS LOGIN)
+  ========================================================================= -->
+  <div id="portal-hub-screen" class="hidden min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex flex-col justify-between p-4 sm:p-8">
+    <div class="max-w-5xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 bg-slate-800/80 border border-slate-700 rounded-2xl px-5 py-3.5 text-white">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center">
+          <i class="fa-solid fa-user-shield"></i>
+        </div>
+        <div>
+          <div class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Sessão Conectada</div>
+          <div class="text-sm font-extrabold">
+            <span id="hub-user-name">-</span>
+            <span id="hub-user-role-badge" class="ml-2 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/20 text-blue-300">-</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="hub-storage-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 flex items-center gap-1.5">
+          <i class="fa-solid fa-database"></i>
+          <span>Sincronizado</span>
+        </span>
+        <button type="button" id="hub-users-btn" onclick="enterModule('treinamentos', 'usuarios')" class="hidden px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-users-gear"></i>
+          <span>Usuários & Senhas (ADM)</span>
+        </button>
+        <button type="button" onclick="logoutApp()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-700 text-slate-200 hover:bg-slate-600 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-right-from-bracket text-rose-400"></i>
+          <span>Sair</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="max-w-5xl w-full mx-auto my-8">
+      <div class="text-center mb-8">
+        <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-400/30">
+          Selecione o Sistema Operacional
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-3">Qual sistema deseja acessar agora?</h2>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1.5">Ambos os sistemas compartilham a mesma base, login e controle de alçadas.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Card 1: Ocorrências REV2 -->
+        <div onclick="enterModule('ocorrencias')" class="group cursor-pointer bg-white rounded-3xl p-7 border-2 border-transparent hover:border-indigo-500 shadow-2xl transition-all flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-5">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-700 text-white flex items-center justify-center text-2xl shadow-lg shadow-indigo-600/30 group-hover:scale-105 transition">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800">REV2 • AST</span>
+            </div>
+            <h3 class="text-xl font-extrabold text-slate-900 group-hover:text-indigo-700 transition">Controle de Ocorrências</h3>
+            <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+              Registro e tratativa de ocorrências operacionais e de assistência técnica, dashboards por cliente/modelo/tipo, análise técnica de Engenharia e planos de ação da Qualidade.
+            </p>
+
+            <div class="mt-5 grid grid-cols-3 gap-2 text-center">
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div id="hub-oc-total" class="text-lg font-extrabold text-slate-900">0</div>
+                <div class="text-[10px] font-bold uppercase text-slate-500">Registros</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+                <div id="hub-oc-aguardando" class="text-lg font-extrabold text-amber-800">0</div>
+                <div class="text-[10px] font-bold uppercase text-amber-700">Aguard. Análise</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                <div id="hub-oc-concluidas" class="text-lg font-extrabold text-emerald-800">0</div>
+                <div class="text-[10px] font-bold uppercase text-emerald-700">Concluídas</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+            <span id="hub-oc-perm-label" class="text-[11px] font-bold text-slate-500">Alçada: -</span>
+            <span class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white group-hover:bg-indigo-700 transition flex items-center gap-1.5">
+              <span>Abrir Ocorrências</span>
+              <i class="fa-solid fa-arrow-right"></i>
+            </span>
+          </div>
+        </div>
+
+        <!-- Card 2: Gestão de Treinamentos REV6 -->
+        <div onclick="enterModule('treinamentos')" class="group cursor-pointer bg-white rounded-3xl p-7 border-2 border-transparent hover:border-blue-500 shadow-2xl transition-all flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-5">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white flex items-center justify-center text-2xl shadow-lg shadow-blue-600/30 group-hover:scale-105 transition">
+                <i class="fa-solid fa-graduation-cap"></i>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800">CÓD. 1997 • REV6</span>
+            </div>
+            <h3 class="text-xl font-extrabold text-slate-900 group-hover:text-blue-700 transition">Gestão de Treinamentos</h3>
+            <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+              Matriz Treinamento × Etapa, controle de validades e alertas de reciclagem (≥90%), aptidão por posto de trabalho, histórico individual e pré-cadastro mestre.
+            </p>
+
+            <div class="mt-5 grid grid-cols-3 gap-2 text-center">
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div id="hub-tr-total" class="text-lg font-extrabold text-slate-900">0</div>
+                <div class="text-[10px] font-bold uppercase text-slate-500">Treinamentos</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200">
+                <div id="hub-tr-colabs" class="text-lg font-extrabold text-blue-800">0</div>
+                <div class="text-[10px] font-bold uppercase text-blue-700">Colaboradores</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                <div id="hub-tr-regs" class="text-lg font-extrabold text-emerald-800">0</div>
+                <div class="text-[10px] font-bold uppercase text-emerald-700">Capacitações</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+            <span id="hub-tr-perm-label" class="text-[11px] font-bold text-slate-500">Alçada: -</span>
+            <span class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white group-hover:bg-blue-700 transition flex items-center gap-1.5">
+              <span>Abrir Treinamentos</span>
+              <i class="fa-solid fa-arrow-right"></i>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-5xl w-full mx-auto text-center text-[11px] text-slate-500">
+      Portal Integrado AST • Engenharia & Qualidade • Sincronização Unificada
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       3. APLICAÇÃO PRINCIPAL (SIDEBAR + CONTEÚDO DO MÓDULO ATIVO)
+  ========================================================================= -->
   <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
     <!-- Barra Lateral -->
     <aside class="w-full lg:w-64 bg-slate-900 text-white flex flex-col justify-between shrink-0 lg:sticky lg:top-0 lg:h-screen">
-      <div>
-        <div class="p-5 border-b border-slate-800 flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white text-base shadow-md">
+      <div class="overflow-y-auto">
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div id="sidebar-brand-icon" class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white text-base shadow-md shrink-0">
               <i class="fa-solid fa-graduation-cap"></i>
             </div>
             <div>
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-400 block">Cód. 1997 • REV6</span>
-              <span class="text-base font-extrabold text-white block leading-tight">Gestão de treinamentos rev6</span>
+              <span id="sidebar-brand-code" class="text-[10px] font-extrabold uppercase tracking-wider text-blue-400 block">Cód. 1997 • REV6</span>
+              <span id="sidebar-brand-title" class="text-sm font-extrabold text-white block leading-tight">Gestão de treinamentos rev6</span>
             </div>
           </div>
           <button type="button" onclick="toggleMobileNav()" class="lg:hidden px-2.5 py-2 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700" aria-label="Alternar menu">
@@ -123,48 +511,89 @@
           </button>
         </div>
 
-        <nav id="sidebar-nav" class="p-3.5 space-y-1">
-          <!-- CONSULTA (Somente Leitura, Gerencial e ADM) -->
-          <div data-role-group="readonly" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2.5 pt-2 pb-1">
+        <!-- Botão de Troca Rápida de Sistema -->
+        <div class="px-3.5 pt-3">
+          <button type="button" onclick="showPortalHub()" class="w-full px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-blue-300 border border-slate-700 flex items-center justify-between transition">
+            <span class="flex items-center gap-2"><i class="fa-solid fa-grid-2"></i> Trocar Sistema</span>
+            <i class="fa-solid fa-arrow-right-arrow-left text-[10px]"></i>
+          </button>
+        </div>
+
+        <!-- NAVEGAÇÃO MÓDULO 1: GESTÃO DE TREINAMENTOS REV6 -->
+        <nav id="nav-treinamentos" class="p-3.5 space-y-1">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2.5 pt-2 pb-1">
             Consulta & Auditoria
           </div>
-          <button type="button" data-nav="overview" data-roles="readonly,manager,admin" onclick="switchView('overview')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+          <button type="button" data-module="treinamentos" data-nav="overview" onclick="switchView('overview')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
             <i class="fa-solid fa-chart-line w-4 text-center"></i>
             <span>Visão Geral & KPIs</span>
           </button>
-          <button type="button" data-nav="aptidao-etapa" data-roles="readonly,manager,admin" onclick="switchView('aptidao-etapa')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+          <button type="button" data-module="treinamentos" data-nav="aptidao-etapa" onclick="switchView('aptidao-etapa')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
             <i class="fa-solid fa-clipboard-check w-4 text-center"></i>
             <span>Aptidão por Etapa/Posto</span>
           </button>
-          <button type="button" data-nav="historico-colab" data-roles="readonly,manager,admin" onclick="switchView('historico-colab')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+          <button type="button" data-module="treinamentos" data-nav="historico-colab" onclick="switchView('historico-colab')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
             <i class="fa-solid fa-user-check w-4 text-center"></i>
             <span>Histórico por Colaborador</span>
           </button>
 
-          <!-- GERENCIAL (Gerencial e ADM) -->
-          <div data-role-group="manager" class="hidden text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2.5 pt-4 pb-1">
-            Operação & Cadastros
+          <div id="tr-mgr-group" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2.5 pt-4 pb-1">
+            Operação & Cadastros (Senha)
           </div>
-          <button type="button" data-nav="registro" data-roles="manager,admin" onclick="switchView('registro')" class="nav-btn hidden w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
-            <i class="fa-solid fa-plus-circle w-4 text-center"></i>
-            <span>Registro de Treinamentos</span>
+          <button type="button" data-module="treinamentos" data-nav="registro" onclick="requestAccess('treinamentos_write', () => switchView('registro'), 'Registro de Treinamentos', 'Informe seu usuário e senha para lançar treinamentos realizados.')" class="nav-btn tr-write-only w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+            <span class="flex items-center gap-2.5"><i class="fa-solid fa-plus-circle w-4 text-center"></i><span>Registro de Treinamentos</span></span>
+            <i class="fa-solid fa-lock text-[10px] text-slate-500"></i>
           </button>
-          <button type="button" data-nav="matriz" data-roles="manager,admin" onclick="switchView('matriz')" class="nav-btn hidden w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
-            <i class="fa-solid fa-table-cells w-4 text-center"></i>
-            <span>Matriz Trein. × Etapa</span>
+          <button type="button" data-module="treinamentos" data-nav="matriz" onclick="requestAccess('treinamentos_write', () => switchView('matriz'), 'Matriz Treinamento × Etapa', 'Informe seu usuário e senha para editar requisitos na matriz.')" class="nav-btn tr-write-only w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+            <span class="flex items-center gap-2.5"><i class="fa-solid fa-table-cells w-4 text-center"></i><span>Matriz Trein. × Etapa</span></span>
+            <i class="fa-solid fa-lock text-[10px] text-slate-500"></i>
           </button>
-          <button type="button" data-nav="pre-cadastro" data-roles="manager,admin" onclick="switchView('pre-cadastro')" class="nav-btn hidden w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
-            <i class="fa-solid fa-database w-4 text-center"></i>
-            <span>Pré-Cadastro Mestre</span>
+          <button type="button" data-module="treinamentos" data-nav="pre-cadastro" onclick="requestAccess('treinamentos_write', () => switchView('pre-cadastro'), 'Pré-Cadastro Mestre', 'Informe seu usuário e senha para gerenciar cadastros mestres.')" class="nav-btn tr-write-only w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+            <span class="flex items-center gap-2.5"><i class="fa-solid fa-database w-4 text-center"></i><span>Pré-Cadastro Mestre</span></span>
+            <i class="fa-solid fa-lock text-[10px] text-slate-500"></i>
           </button>
 
-          <!-- ADMINISTRAÇÃO (Apenas ADM) -->
-          <div data-role-group="admin" class="hidden text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2.5 pt-4 pb-1">
+          <div id="tr-adm-group" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2.5 pt-4 pb-1">
             Administração Exclusiva
           </div>
-          <button type="button" data-nav="usuarios" data-roles="admin" onclick="switchView('usuarios')" class="nav-btn hidden w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
-            <i class="fa-solid fa-users-gear w-4 text-center"></i>
-            <span>Usuários & Senhas</span>
+          <button type="button" data-module="treinamentos" data-nav="usuarios" onclick="requestAccess('admin', () => switchView('usuarios'), 'Usuários & Senhas (ADM)', 'Acesso exclusivo do administrador.')" class="nav-btn admin-only w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+            <span class="flex items-center gap-2.5"><i class="fa-solid fa-users-gear w-4 text-center"></i><span>Usuários & Senhas</span></span>
+            <i class="fa-solid fa-lock text-[10px] text-rose-400"></i>
+          </button>
+        </nav>
+
+        <!-- NAVEGAÇÃO MÓDULO 2: CONTROLE DE OCORRÊNCIAS REV2 -->
+        <nav id="nav-ocorrencias" class="hidden p-3.5 space-y-1">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2.5 pt-2 pb-1">
+            Indicadores & Consulta
+          </div>
+          <button type="button" data-module="ocorrencias" data-nav="oc-dashboard" onclick="switchView('oc-dashboard')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+            <i class="fa-solid fa-chart-pie w-4 text-center"></i>
+            <span>Dashboard & KPIs</span>
+          </button>
+          <button type="button" data-module="ocorrencias" data-nav="oc-lista" onclick="switchView('oc-lista')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+            <i class="fa-solid fa-table-list w-4 text-center"></i>
+            <span>Registros & Tratativas</span>
+          </button>
+
+          <div id="oc-op-group" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2.5 pt-4 pb-1">
+            Operação & Cadastros (Senha)
+          </div>
+          <button type="button" data-module="ocorrencias" data-nav="oc-nova" onclick="requestAccess('oc_launch', () => switchView('oc-nova'), 'Lançar Ocorrência', 'Informe a senha de Qualidade ou ADM para lançar ocorrências.')" class="nav-btn oc-qualidade-only w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+            <span class="flex items-center gap-2.5"><i class="fa-solid fa-file-circle-plus w-4 text-center"></i><span>Lançar Ocorrência</span></span>
+            <i class="fa-solid fa-lock text-[10px] text-slate-500"></i>
+          </button>
+          <button type="button" data-module="ocorrencias" data-nav="oc-cadastros" onclick="requestAccess('oc_lists', () => switchView('oc-cadastros'), 'Listas Auxiliares', 'Informe a senha de Qualidade, Engenharia ou ADM para gerenciar listas.')" class="nav-btn oc-cad-only w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+            <span class="flex items-center gap-2.5"><i class="fa-solid fa-sliders w-4 text-center"></i><span>Listas Auxiliares</span></span>
+            <i class="fa-solid fa-lock text-[10px] text-slate-500"></i>
+          </button>
+
+          <div id="oc-adm-group" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2.5 pt-4 pb-1">
+            Administração Exclusiva
+          </div>
+          <button type="button" data-module="ocorrencias" data-nav="usuarios" onclick="requestAccess('admin', () => switchView('usuarios'), 'Usuários & Senhas (ADM)', 'Acesso exclusivo do administrador.')" class="nav-btn admin-only w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+            <span class="flex items-center gap-2.5"><i class="fa-solid fa-users-gear w-4 text-center"></i><span>Usuários & Senhas</span></span>
+            <i class="fa-solid fa-lock text-[10px] text-rose-400"></i>
           </button>
         </nav>
       </div>
@@ -172,9 +601,9 @@
       <!-- Rodapé da Barra Lateral -->
       <div class="p-4 border-t border-slate-800 bg-slate-950/50 space-y-2.5">
         <div class="p-2.5 rounded-xl bg-slate-800/90 border border-slate-700">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Usuário Conectado</div>
-          <div id="sidebar-user-name" class="text-sm font-extrabold text-white mt-0.5">-</div>
-          <div id="sidebar-user-role" class="text-[11px] font-semibold text-blue-400">-</div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Sessão Atual</div>
+          <div id="sidebar-user-name" class="text-sm font-extrabold text-white mt-0.5">Consulta Livre</div>
+          <div id="sidebar-user-role" class="text-[11px] font-semibold text-blue-400">Senha solicitada por módulo</div>
         </div>
 
         <!-- Ferramentas Exclusivas de ADM -->
@@ -193,27 +622,27 @@
           </div>
           <button type="button" onclick="exportCSV()" class="w-full px-3 py-2 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-1.5 transition">
             <i class="fa-solid fa-file-csv text-amber-400"></i>
-            <span>Exportar Registros (CSV)</span>
+            <span>Exportar CSV (Módulo Atual)</span>
           </button>
           <button type="button" onclick="confirmWipeToZero()" class="w-full px-3 py-2 rounded-xl text-[11px] font-bold bg-rose-950/70 text-rose-200 hover:bg-rose-900 border border-rose-800/60 flex items-center justify-center gap-1.5 transition">
             <i class="fa-solid fa-eraser"></i>
-            <span>Zerar Base (Iniciar do Zero)</span>
+            <span>Reiniciar Base Padrão</span>
           </button>
         </div>
 
         <button type="button" onclick="logoutApp()" class="w-full px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-2 transition">
-          <i class="fa-solid fa-right-from-bracket text-rose-400"></i>
-          <span>Sair / Trocar Usuário</span>
+          <i class="fa-solid fa-lock text-amber-400"></i>
+          <span>Bloquear / Trocar Usuário</span>
         </button>
       </div>
     </aside>
 
-    <!-- Conteúdo Principal (100% da largura disponível) -->
+    <!-- Conteúdo Principal -->
     <div class="flex-1 min-w-0 flex flex-col">
       <header class="bg-white border-b border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="page-title" class="text-xl font-extrabold text-slate-900">Visão Geral & Indicadores</h2>
-          <p id="page-subtitle" class="text-xs text-slate-500 mt-0.5">Monitoramento executivo de conformidade, reciclagens e aptidão operacional.</p>
+          <p id="page-subtitle" class="text-xs text-slate-500 mt-0.5">Monitoramento executivo.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <span id="role-topbar-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800"></span>
@@ -229,7 +658,10 @@
       </header>
 
       <main class="p-4 sm:p-6 w-full space-y-6">
-        <!-- VIEW 1: VISÃO GERAL -->
+        <!-- ===================================================================
+             VIEWS DO MÓDULO 1: GESTÃO DE TREINAMENTOS REV6
+        =================================================================== -->
+        <!-- VIEW TR-1: VISÃO GERAL -->
         <section id="view-overview" class="view-section space-y-6">
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
@@ -296,7 +728,7 @@
               <div class="flex items-center justify-between gap-2 mb-4">
                 <div>
                   <h3 class="text-base font-bold text-slate-900">Aptidão Operacional por Posto</h3>
-                  <p class="text-xs text-slate-500">Apenas etapas com treinamentos obrigatórios (X) definidos na matriz.</p>
+                  <p class="text-xs text-slate-500">Etapas com treinamentos obrigatórios (X) definidos na matriz.</p>
                 </div>
                 <button type="button" onclick="switchView('aptidao-etapa')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
                   Auditar Postos →
@@ -335,7 +767,7 @@
           </div>
         </section>
 
-        <!-- VIEW 2: APTIDÃO POR ETAPA -->
+        <!-- VIEW TR-2: APTIDÃO POR ETAPA -->
         <section id="view-aptidao-etapa" class="view-section hidden space-y-5">
           <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
             <label for="select-etapa-aptidao" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Selecionar Etapa / Posto de Trabalho</label>
@@ -369,7 +801,7 @@
           </div>
         </section>
 
-        <!-- VIEW 3: HISTÓRICO POR COLABORADOR -->
+        <!-- VIEW TR-3: HISTÓRICO POR COLABORADOR -->
         <section id="view-historico-colab" class="view-section hidden space-y-5">
           <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
             <label for="select-colab-historico" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Selecionar Colaborador</label>
@@ -381,7 +813,7 @@
               <div id="colab-summary-card" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs"></div>
               <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
                 <h3 class="text-base font-bold text-slate-900 mb-1">Postos Habilitados</h3>
-                <p class="text-[11px] text-slate-500 mb-3">Exibe postos vinculados aos treinamentos obrigatórios da matriz.</p>
+                <p class="text-[11px] text-slate-500 mb-3">Postos vinculados aos treinamentos obrigatórios da matriz.</p>
                 <div id="colab-postos-aptos" class="space-y-2"></div>
               </div>
             </div>
@@ -409,7 +841,7 @@
           </div>
         </section>
 
-        <!-- VIEW 4: REGISTRO DE TREINAMENTOS (GERENCIAL E ADM) -->
+        <!-- VIEW TR-4: REGISTRO DE TREINAMENTOS -->
         <section id="view-registro" class="view-section hidden space-y-5">
           <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
             <div class="flex items-center justify-between gap-2 mb-4">
@@ -417,7 +849,7 @@
                 <h3 class="text-base font-bold text-slate-900">Lançar Treinamento Realizado</h3>
                 <p class="text-xs text-slate-500">Selecione o treinamento, a carga horária, o link do material, a IT referência e os colaboradores capacitados.</p>
               </div>
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">Gerencial / ADM</span>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">Alçada Treinamentos</span>
             </div>
 
             <form onsubmit="handleAddRegistro(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -475,7 +907,7 @@
           </div>
         </section>
 
-        <!-- VIEW 5: MATRIZ TREINAMENTO X ETAPA (GERENCIAL E ADM - LARGURA TOTAL) -->
+        <!-- VIEW TR-5: MATRIZ TREINAMENTO X ETAPA -->
         <section id="view-matriz" class="view-section hidden w-full">
           <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs w-full">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -483,7 +915,7 @@
                 <h3 class="text-base font-bold text-slate-900">Matriz Treinamento × Etapa (CADASTRO 2)</h3>
                 <p class="text-xs text-slate-500">Clique nas células para marcar ou desmarcar <strong>X</strong> nos postos.</p>
               </div>
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">Gerencial / ADM</span>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">Alçada Treinamentos</span>
             </div>
             <div class="w-full overflow-x-auto border border-slate-200 rounded-xl">
               <table class="w-full min-w-full text-left border-collapse text-xs">
@@ -496,7 +928,7 @@
           </div>
         </section>
 
-        <!-- VIEW 6: PRÉ-CADASTRO MESTRE (GERENCIAL E ADM) -->
+        <!-- VIEW TR-6: PRÉ-CADASTRO MESTRE -->
         <section id="view-pre-cadastro" class="view-section hidden space-y-5">
           <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
             <div class="flex items-center justify-between gap-2 mb-4">
@@ -504,7 +936,7 @@
                 <h3 class="text-base font-bold text-slate-900">Cadastrar Treinamento (Código Automático)</h3>
                 <p class="text-xs text-slate-500">O código é gerado automaticamente pela sigla do Tipo de Treinamento + sequência numérica (ex.: IN-1).</p>
               </div>
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">Gerencial / ADM</span>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">Alçada Treinamentos</span>
             </div>
 
             <form onsubmit="handleAddTreinamento(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -660,7 +1092,7 @@
               <div id="cad-tipos-list" class="space-y-1.5"></div>
             </div>
 
-            <!-- Referências Macro (Sem Sigla) -->
+            <!-- Referências Macro -->
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
               <h3 class="text-base font-bold text-slate-900 mb-3">Referências Macro</h3>
               <form onsubmit="handleAddReferencia(event)" class="grid grid-cols-1 gap-3 mb-3">
@@ -677,13 +1109,281 @@
           </div>
         </section>
 
-        <!-- VIEW 7: GESTÃO DE USUÁRIOS & SENHAS (EXCLUSIVO ADM) -->
+        <!-- ===================================================================
+             VIEWS DO MÓDULO 2: CONTROLE DE OCORRÊNCIAS REV2
+        =================================================================== -->
+        <!-- VIEW OC-1: DASHBOARD & KPIS -->
+        <section id="view-oc-dashboard" class="view-section hidden space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Total de Ocorrências</span>
+                  <div id="oc-kpi-total" class="text-3xl font-extrabold text-slate-900 mt-1">0</div>
+                  <div id="oc-kpi-pecas" class="text-xs text-slate-500 mt-0.5">0 peça(s) afetada(s)</div>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center"><i class="fa-solid fa-folder-open"></i></div>
+              </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Aguardando Análise</span>
+                  <div id="oc-kpi-aguardando" class="text-3xl font-extrabold text-amber-600 mt-1">0</div>
+                  <div class="text-xs text-slate-500 mt-0.5">Pendentes de parecer Engenharia</div>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center"><i class="fa-solid fa-hourglass-half"></i></div>
+              </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Em Análise / Plano Ação</span>
+                  <div id="oc-kpi-andamento" class="text-3xl font-extrabold text-blue-600 mt-1">0</div>
+                  <div class="text-xs text-slate-500 mt-0.5">Tratativas em execução</div>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-gears"></i></div>
+              </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Ocorrências Concluídas</span>
+                  <div id="oc-kpi-concluidas" class="text-3xl font-extrabold text-emerald-600 mt-1">0</div>
+                  <div id="oc-kpi-taxa" class="text-xs text-slate-500 mt-0.5">0% de encerramento</div>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-circle-check"></i></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Gráfico por Cliente -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+              <h3 class="text-base font-bold text-slate-900">Ocorrências por Cliente</h3>
+              <p class="text-xs text-slate-500 mb-4">Distribuição de registros por cliente/conta.</p>
+              <div id="oc-chart-clientes" class="space-y-3"></div>
+            </div>
+
+            <!-- Gráfico por Tipo de Ocorrência -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+              <h3 class="text-base font-bold text-slate-900">Por Tipo de Ocorrência</h3>
+              <p class="text-xs text-slate-500 mb-4">Principais categorias de falha ou desvio.</p>
+              <div id="oc-chart-tipos" class="space-y-3"></div>
+            </div>
+
+            <!-- Gráfico por Modelo -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+              <h3 class="text-base font-bold text-slate-900">Top Modelos Afetados</h3>
+              <p class="text-xs text-slate-500 mb-4">Produtos/modelos com maior incidência.</p>
+              <div id="oc-chart-modelos" class="space-y-3"></div>
+            </div>
+          </div>
+
+          <!-- Ocorrências Pendentes de Ação / Engenharia -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Últimos Registros de Capacitação</h3>
+                <p class="text-xs text-slate-500">Histórico recente de treinamentos realizados.</p>
+              </div>
+              <button type="button" id="overview-new-reg-btn" onclick="requestAccess('treinamentos_write', () => switchView('registro'), 'Registro de Treinamentos', 'Informe seu usuário e senha para lançar treinamentos realizados.')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-plus"></i> Novo Registro
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 bg-slate-50">
+                    <th class="py-3 px-3">Protocolo</th>
+                    <th class="py-3 px-3">Data</th>
+                    <th class="py-3 px-3">Cliente</th>
+                    <th class="py-3 px-3">Modelo</th>
+                    <th class="py-3 px-3">Tipo Ocorrência</th>
+                    <th class="py-3 px-3">Qtd</th>
+                    <th class="py-3 px-3">Status</th>
+                    <th class="py-3 px-3 text-right">Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="oc-dash-pending-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW OC-2: REGISTROS & TRATATIVAS (COM FILTROS) -->
+        <section id="view-oc-lista" class="view-section hidden space-y-5">
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Fila Prioritária — Aguardando Análise / Plano de Ação</h3>
+                <p class="text-xs text-slate-500">Clique em <strong>Tratar / Analisar</strong> para registrar diagnóstico de Engenharia ou Plano de Ação.</p>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" id="oc-dash-new-btn" onclick="requestAccess('oc_launch', () => switchView('oc-nova'), 'Lançar Ocorrência', 'Informe a senha de Qualidade ou ADM para lançar ocorrências.')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-plus"></i> Nova Ocorrência
+                </button>
+                <button type="button" onclick="switchView('oc-lista')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                  Ver Todas →
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 bg-slate-50">
+                    <th class="py-3 px-3">Protocolo</th>
+                    <th class="py-3 px-3">Data</th>
+                    <th class="py-3 px-3">Cliente</th>
+                    <th class="py-3 px-3">Modelo / PN</th>
+                    <th class="py-3 px-3">OS / Série</th>
+                    <th class="py-3 px-3">Tipo / Setor</th>
+                    <th class="py-3 px-3">Qtd</th>
+                    <th class="py-3 px-3">Descrição</th>
+                    <th class="py-3 px-3">Status</th>
+                    <th class="py-3 px-3 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="oc-lista-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW OC-3: LANÇAR NOVA OCORRÊNCIA (QUALIDADE & ADM) -->
+        <section id="view-oc-nova" class="view-section hidden space-y-5">
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Registrar Nova Ocorrência (REV2)</h3>
+                <p class="text-xs text-slate-500">Alçada exclusiva de <strong>Qualidade</strong> e <strong>ADM</strong>. O protocolo sequencial (ex.: OC-2026-001) é gerado automaticamente.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">Qualidade / ADM</span>
+            </div>
+
+            <form onsubmit="handleAddOcorrencia(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Data da Ocorrência *</label>
+                <input type="date" id="oc-data" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Cliente *</label>
+                <select id="oc-cliente" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Setor / Etapa Detectada *</label>
+                <select id="oc-setor" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Modelo / Produto *</label>
+                <select id="oc-modelo" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Tipo de Ocorrência *</label>
+                <select id="oc-tipo" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Quantidade de Peças *</label>
+                <input type="number" id="oc-qtd" min="1" value="1" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">OS / Ordem / NF</label>
+                <input type="text" id="oc-os" placeholder="EX.: OS-99412" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Nº de Série / Lote</label>
+                <input type="text" id="oc-serie" placeholder="EX.: SN2026BR0019" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Link Evidência / Foto (Opcional)</label>
+                <input type="text" id="oc-evidencia-link" placeholder="https://drive.google.com/..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+
+              <div class="md:col-span-3">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Descrição Detalhada da Ocorrência *</label>
+                <textarea id="oc-descricao" rows="3" required placeholder="DESCREVA O PROBLEMA IDENTIFICADO, CONDIÇÃO ENCONTRADA E IMPACTO..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+              </div>
+
+              <div class="md:col-span-2">
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Plano de Ação Imediato / Contenção (Opcional no lançamento)</label>
+                <input type="text" id="oc-acao-inicial" placeholder="EX.: SEGREGAÇÃO DO LOTE E INSPEÇÃO 100%..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Status Inicial *</label>
+                <select id="oc-status-inicial" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                  <option value="AGUARDANDO ANALISE">AGUARDANDO ANALISE</option>
+                  <option value="PLANO DE ACAO EM ANDAMENTO">PLANO DE ACAO EM ANDAMENTO</option>
+                </select>
+              </div>
+
+              <div class="md:col-span-3 flex justify-end">
+                <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-floppy-disk"></i> Registrar Ocorrência
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- VIEW OC-4: LISTAS AUXILIARES DE OCORRÊNCIAS -->
+        <section id="view-oc-cadastros" class="view-section hidden space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- Clientes -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+              <h3 class="text-base font-bold text-slate-900 mb-3">Clientes / Contas</h3>
+              <form onsubmit="handleAddOcAux(event, 'clientes', 'oc-aux-cliente')" class="flex gap-2 mb-3">
+                <input type="text" id="oc-aux-cliente" required placeholder="NOME DO CLIENTE..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">Adicionar</button>
+              </form>
+              <div id="oc-list-clientes" class="space-y-1.5 max-h-60 overflow-y-auto"></div>
+            </div>
+
+            <!-- Modelos -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+              <h3 class="text-base font-bold text-slate-900 mb-3">Modelos / Produtos</h3>
+              <form onsubmit="handleAddOcAux(event, 'modelos', 'oc-aux-modelo')" class="flex gap-2 mb-3">
+                <input type="text" id="oc-aux-modelo" required placeholder="CÓDIGO / NOME DO MODELO..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">Adicionar</button>
+              </form>
+              <div id="oc-list-modelos" class="space-y-1.5 max-h-60 overflow-y-auto"></div>
+            </div>
+
+            <!-- Tipos de Ocorrência -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+              <h3 class="text-base font-bold text-slate-900 mb-3">Tipos de Ocorrência</h3>
+              <form onsubmit="handleAddOcAux(event, 'tiposOcorrencia', 'oc-aux-tipo')" class="flex gap-2 mb-3">
+                <input type="text" id="oc-aux-tipo" required placeholder="TIPO DE FALHA / OCORRÊNCIA..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">Adicionar</button>
+              </form>
+              <div id="oc-list-tiposOcorrencia" class="space-y-1.5 max-h-60 overflow-y-auto"></div>
+            </div>
+
+            <!-- Setores / Etapas -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+              <h3 class="text-base font-bold text-slate-900 mb-3">Setores / Etapas AST</h3>
+              <form onsubmit="handleAddOcAux(event, 'setores', 'oc-aux-setor')" class="flex gap-2 mb-3">
+                <input type="text" id="oc-aux-setor" required placeholder="SETOR OU POSTO..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">Adicionar</button>
+              </form>
+              <div id="oc-list-setores" class="space-y-1.5 max-h-60 overflow-y-auto"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW COMPARTILHADA: GESTÃO DE USUÁRIOS & SENHAS (EXCLUSIVO ADM)
+        =================================================================== -->
         <section id="view-usuarios" class="view-section hidden space-y-5">
           <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
             <div class="flex items-center justify-between gap-2 mb-4">
               <div>
-                <h3 class="text-base font-bold text-slate-900">Criar Novo Usuário</h3>
-                <p class="text-xs text-slate-500">Defina login, perfil de acesso e senha inicial.</p>
+                <h3 class="text-base font-bold text-slate-900">Criar Novo Usuário Unificado</h3>
+                <p class="text-xs text-slate-500">Define o acesso e as alçadas tanto em <strong>Treinamentos</strong> quanto em <strong>Ocorrências</strong>.</p>
               </div>
               <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">Exclusivo ADM</span>
             </div>
@@ -691,14 +1391,16 @@
             <form onsubmit="handleCreateUser(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label for="new-user-login" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Login *</label>
-                <input type="text" id="new-user-login" required placeholder="EX.: SUPERVISOR01" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                <input type="text" id="new-user-login" required placeholder="EX.: QUALIDADE01" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
               </div>
               <div>
-                <label for="new-user-role" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Perfil *</label>
+                <label for="new-user-role" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Perfil / Alçada *</label>
                 <select id="new-user-role" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
-                  <option value="readonly">Somente Leitura</option>
-                  <option value="manager">Gerencial</option>
-                  <option value="admin">ADM</option>
+                  <option value="readonly">Somente Leitura (Consulta Geral)</option>
+                  <option value="qualidade">Qualidade (Ocorrências: Lançar & Plano de Ação | Trein.: Gerencial)</option>
+                  <option value="engenharia">Engenharia (Ocorrências: Análise & Plano de Ação | Trein.: Gerencial)</option>
+                  <option value="manager">Gerencial Treinamentos (Trein.: Cadastros | Ocorrências: Leitura)</option>
+                  <option value="admin">ADM (Acesso Total em Ambos os Sistemas)</option>
                 </select>
               </div>
               <div>
@@ -720,7 +1422,7 @@
                 <thead>
                   <tr class="border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 bg-slate-50">
                     <th class="py-3 px-3.5">Usuário</th>
-                    <th class="py-3 px-3.5">Perfil</th>
+                    <th class="py-3 px-3.5">Alçada / Perfil</th>
                     <th class="py-3 px-3.5">Criado em</th>
                     <th class="py-3 px-3.5 text-right">Gerenciar Senha / Ações</th>
                   </tr>
@@ -741,7 +1443,7 @@
 
     const DEFAULT_ADMIN_USER = 'ADM';
     const DEFAULT_ADMIN_PASS = 'ADMIN123';
-    const LOCAL_FALLBACK_KEY = 'sgt_treinamentos_ast_rev6_local_v1';
+    const LOCAL_FALLBACK_KEY = 'portal_integrado_ast_rev6_oc_rev2_v1';
     const EMBEDDED_FIREBASE_CONFIG = null;
 
     let auth = null;
@@ -751,7 +1453,10 @@
     let lastKnownUpdatedAt = '';
     let isSyncingFromRemote = false;
     let currentSessionUser = null;
+    let activeModule = 'treinamentos'; // 'treinamentos' | 'ocorrencias'
     let currentEditContext = null;
+    let currentOcEditId = null;
+    let pendingAuthRequest = null;
 
     function escapeHTML(str) {
       return String(str ?? '')
@@ -792,10 +1497,13 @@
       return `<span class="text-slate-700" title="${escapeHTML(link)}">${escapeHTML(link)}</span>`;
     }
 
-    // Base inicial com cadastros base e dados da planilha REV6 já preenchidos segundo as regras atuais
+    /* =========================================================================
+       BASE INICIAL UNIFICADA (TREINAMENTOS REV6 + OCORRÊNCIAS REV2)
+    ========================================================================= */
     function getZeroedData() {
       return {
         users: [],
+        // Módulo 1: Gestão de Treinamentos REV6
         tipos: [
           { id: 't1', sigla: 'IN', nome: 'INTEGRAÇÃO', obrigatorio: true },
           { id: 't2', sigla: 'CR', nome: 'COMPLEMENTO / REVISÃO', obrigatorio: false },
@@ -931,24 +1639,88 @@
             material: 'https://sharepoint.ast.local/treinamentos/INPO-2',
             itReferencia: 'IT-PO-002',
             colaboradoresIds: ['c_1', 'c_2']
+          }
+        ],
+
+        // Módulo 2: Controle de Ocorrências REV2
+        ocorrenciasAux: {
+          clientes: ['CLIENTE CORPORATIVO A', 'CLIENTE CORPORATIVO B', 'REVERSA / RMA', 'CONSUMIDOR FINAL (CF)'],
+          modelos: ['TERMINAL SMART POS', 'COLETOR DE DADOS PRO', 'LEITOR ÓPTICO INDUSTRIAL', 'MÓDULO DISPLAY TOUCH'],
+          tiposOcorrencia: [
+            'DIVERGÊNCIA DE CADASTRO / SISTEMA',
+            'FALHA FUNCIONAL PÓS-REPARO',
+            'AVARIA FÍSICA / ESTÉTICA',
+            'FALTA DE ACESSÓRIO / EMBALAGEM',
+            'DEFEITO DE COMPONENTE / LOTE'
+          ],
+          setores: ['DESEMBALAGEM', 'CADASTRO CF', 'CADASTRO RMA E REVERSA', 'REPARO', 'TESTE', 'EMBALAGEM / EXPEDIÇÃO']
+        },
+        ocorrencias: [
+          {
+            id: 'oc_1',
+            protocolo: 'OC-2026-001',
+            data: getRelativeDateISO(-5),
+            cliente: 'CLIENTE CORPORATIVO A',
+            setor: 'TESTE',
+            modelo: 'TERMINAL SMART POS',
+            tipo: 'FALHA FUNCIONAL PÓS-REPARO',
+            quantidade: 3,
+            os: 'OS-88410',
+            serie: 'SN2026A019',
+            evidenciaLink: '',
+            descricao: 'UNIDADES APRESENTARAM FALHA DE LEITURA NFC NO TESTE FINAL APÓS TROCA DE CARCAÇA.',
+            causaRaiz: '',
+            parecerEngenharia: '',
+            responsavelEngenharia: '',
+            planoAcao: 'LOTES SEGREGADOS NA BANCADA DE TESTE AGUARDANDO ANÁLISE DE ENGENHARIA.',
+            responsavelAcao: 'QUALIDADE AST',
+            prazoAcao: getRelativeDateISO(5),
+            status: 'AGUARDANDO ANALISE',
+            criadoPor: 'ADM'
           },
           {
-            id: 'reg_rev6_3',
-            dataTermino: getRelativeDateISO(-20),
-            treinamentoId: 'tr_rev6_3',
-            tempo: '01:00:00',
-            material: 'https://sharepoint.ast.local/treinamentos/INPO-3',
-            itReferencia: 'FQ-QUA-011',
-            colaboradoresIds: ['c_2', 'c_3']
+            id: 'oc_2',
+            protocolo: 'OC-2026-002',
+            data: getRelativeDateISO(-12),
+            cliente: 'REVERSA / RMA',
+            setor: 'CADASTRO RMA E REVERSA',
+            modelo: 'COLETOR DE DADOS PRO',
+            tipo: 'DIVERGÊNCIA DE CADASTRO / SISTEMA',
+            quantidade: 5,
+            os: 'RMA-4412',
+            serie: 'LOTE-2026-11',
+            evidenciaLink: '',
+            descricao: 'NÚMERO DE SÉRIE LANÇADO COM PREFIXO DIVERGENTE ENTRE ETIQUETA FÍSICA E SISTEMA CF.',
+            causaRaiz: 'FALHA NA LEITURA DO CÓDIGO DE BARRAS SECUNDÁRIO DURANTE ENTRADA.',
+            parecerEngenharia: 'AJUSTADO SCRIPT DE VALIDAÇÃO DE MÁSCARA DE SÉRIE NO CADASTRO.',
+            responsavelEngenharia: 'ENGENHARIA AST',
+            planoAcao: 'TREINAMENTO DE RECICLAGEM APLICADO AOS OPERADORES DE CADASTRO RMA.',
+            responsavelAcao: 'QUALIDADE AST',
+            prazoAcao: getRelativeDateISO(-2),
+            status: 'CONCLUIDO',
+            criadoPor: 'ADM'
           },
           {
-            id: 'reg_rev6_4',
-            dataTermino: getRelativeDateISO(-15),
-            treinamentoId: 'tr_rev6_4',
-            tempo: '01:15:00',
-            material: 'https://sharepoint.ast.local/treinamentos/INPO-5',
-            itReferencia: 'FQ-EDA-027',
-            colaboradoresIds: ['c_1', 'c_4']
+            id: 'oc_3',
+            protocolo: 'OC-2026-003',
+            data: getRelativeDateISO(-2),
+            cliente: 'CONSUMIDOR FINAL (CF)',
+            setor: 'EMBALAGEM / EXPEDIÇÃO',
+            modelo: 'LEITOR ÓPTICO INDUSTRIAL',
+            tipo: 'FALTA DE ACESSÓRIO / EMBALAGEM',
+            quantidade: 2,
+            os: 'CF-77201',
+            serie: 'SN2026L882',
+            evidenciaLink: '',
+            descricao: 'EQUIPAMENTOS EXPEDIDOS SEM CABO DE COMUNICAÇÃO AUXILIAR PREVISTO NO CHECKLIST.',
+            causaRaiz: 'CHECKLIST VISUAL DA BANCADA NÃO DESTACAVA VARIAÇÃO DO KIT COMPLETO.',
+            parecerEngenharia: 'INCLUÍDO ALERTA VISUAL NA TELA DE EXPEDIÇÃO CF PARA KIT COMPLETO.',
+            responsavelEngenharia: 'ENGENHARIA AST',
+            planoAcao: 'REVISÃO DA INSTRUÇÃO DE EMBALAGEM EXPEDIÇÃO CF E DUPLA CONFERÊNCIA.',
+            responsavelAcao: 'QUALIDADE AST',
+            prazoAcao: getRelativeDateISO(7),
+            status: 'PLANO DE ACAO EM ANDAMENTO',
+            criadoPor: 'ADM'
           }
         ]
       };
@@ -957,6 +1729,7 @@
     function normalizeDataStructure(raw) {
       const zeroed = getZeroedData();
       const src = raw && typeof raw === 'object' ? raw : {};
+      const auxSrc = src.ocorrenciasAux && typeof src.ocorrenciasAux === 'object' ? src.ocorrenciasAux : {};
       return {
         users: Array.isArray(src.users) ? src.users : [],
         tipos: Array.isArray(src.tipos) && src.tipos.length > 0 ? src.tipos : zeroed.tipos,
@@ -967,7 +1740,14 @@
         etapas: Array.isArray(src.etapas) && src.etapas.length > 0 ? src.etapas : zeroed.etapas,
         colaboradores: Array.isArray(src.colaboradores) ? src.colaboradores : [],
         matriz: src.matriz && typeof src.matriz === 'object' ? src.matriz : {},
-        registros: Array.isArray(src.registros) ? src.registros : []
+        registros: Array.isArray(src.registros) ? src.registros : [],
+        ocorrenciasAux: {
+          clientes: Array.isArray(auxSrc.clientes) && auxSrc.clientes.length > 0 ? auxSrc.clientes : zeroed.ocorrenciasAux.clientes,
+          modelos: Array.isArray(auxSrc.modelos) && auxSrc.modelos.length > 0 ? auxSrc.modelos : zeroed.ocorrenciasAux.modelos,
+          tiposOcorrencia: Array.isArray(auxSrc.tiposOcorrencia) && auxSrc.tiposOcorrencia.length > 0 ? auxSrc.tiposOcorrencia : zeroed.ocorrenciasAux.tiposOcorrencia,
+          setores: Array.isArray(auxSrc.setores) && auxSrc.setores.length > 0 ? auxSrc.setores : zeroed.ocorrenciasAux.setores
+        },
+        ocorrencias: Array.isArray(src.ocorrencias) ? src.ocorrencias : zeroed.ocorrencias
       };
     }
 
@@ -999,17 +1779,27 @@
     let appData = getZeroedData();
 
     function updateStorageBadge(mode, customText = null) {
+      const text = mode === 'netserver'
+        ? (customText || 'Rede AST (JSON Direto)')
+        : mode === 'cloud'
+          ? (customText || 'Nuvem Sincronizada')
+          : (customText || 'Armazenamento Local');
+
+      const icon = mode === 'netserver' ? 'fa-network-wired' : mode === 'cloud' ? 'fa-cloud-check' : 'fa-hard-drive';
+
       const badge = document.getElementById('storage-status-badge');
-      if (!badge) return;
-      if (mode === 'netserver') {
-        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1.5';
-        badge.innerHTML = `<i class="fa-solid fa-network-wired"></i><span>${customText || 'Rede AST (JSON Direto)'}</span>`;
-      } else if (mode === 'cloud') {
-        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800 flex items-center gap-1.5';
-        badge.innerHTML = `<i class="fa-solid fa-cloud-check"></i><span>${customText || 'Nuvem Sincronizada'}</span>`;
-      } else {
-        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 flex items-center gap-1.5';
-        badge.innerHTML = `<i class="fa-solid fa-hard-drive"></i><span>${customText || 'Armazenamento Local'}</span>`;
+      if (badge) {
+        badge.className = mode === 'netserver'
+          ? 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1.5'
+          : mode === 'cloud'
+            ? 'px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800 flex items-center gap-1.5'
+            : 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 flex items-center gap-1.5';
+        badge.innerHTML = `<i class="fa-solid ${icon}"></i><span>${text}</span>`;
+      }
+
+      const hubBadge = document.getElementById('hub-storage-badge');
+      if (hubBadge) {
+        hubBadge.innerHTML = `<i class="fa-solid ${icon}"></i><span>${text}</span>`;
       }
     }
 
@@ -1067,12 +1857,11 @@
         } else if (EMBEDDED_FIREBASE_CONFIG && EMBEDDED_FIREBASE_CONFIG.apiKey && EMBEDDED_FIREBASE_CONFIG.projectId) {
           firebaseConfig = EMBEDDED_FIREBASE_CONFIG;
         }
-
         if (!firebaseConfig) return false;
 
         const appId = typeof __app_id !== 'undefined' && __app_id
           ? __app_id
-          : `sgt-treinamentos-ast-${firebaseConfig.projectId || 'rev6'}`;
+          : `portal-integrado-ast-${firebaseConfig.projectId || 'v1'}`;
 
         const app = initializeApp(firebaseConfig);
         auth = getAuth(app);
@@ -1085,7 +1874,7 @@
         }
         if (!auth.currentUser) return false;
 
-        cloudDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'sgt_base_rev6', 'estado_principal');
+        cloudDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'portal_ast_base', 'estado_principal');
         const snap = await getDoc(cloudDocRef);
 
         if (snap.exists() && snap.data() && snap.data().payload) {
@@ -1119,24 +1908,19 @@
               isSyncingFromRemote = false;
             }
           },
-          (err) => {
-            console.warn('Erro no listener de sincronização da nuvem:', err);
-          }
+          (err) => console.warn('Erro listener Firestore:', err)
         );
 
         return true;
       } catch (err) {
-        console.warn('Falha ao conectar na nuvem Firebase:', err);
+        console.warn('Falha ao conectar nuvem Firebase:', err);
         return false;
       }
     }
 
     async function initStorage() {
-      const connectedNet = await tryConnectNetworkServer();
-      if (connectedNet) return;
-
-      const connectedCloud = await tryConnectCloud();
-      if (connectedCloud) return;
+      if (await tryConnectNetworkServer()) return;
+      if (await tryConnectCloud()) return;
 
       storageMode = 'local';
       updateStorageBadge('local');
@@ -1152,9 +1936,7 @@
     async function saveData() {
       try {
         localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(appData));
-      } catch (err) {
-        console.warn('Falha ao salvar cache local:', err);
-      }
+      } catch (_) {}
 
       if (isSyncingFromRemote) return;
 
@@ -1170,13 +1952,12 @@
               data: appData
             })
           });
-          if (!resp.ok) throw new Error('Falha HTTP ao gravar na rede');
+          if (!resp.ok) throw new Error('Falha HTTP');
           lastKnownUpdatedAt = nowIso;
           updateStorageBadge('netserver');
         } catch (err) {
-          console.error('Erro ao gravar na rede:', err);
           updateStorageBadge('netserver', 'Falha na Rede');
-          showToast('Não foi possível gravar no arquivo da rede agora.', 'warning');
+          showToast('Não foi possível gravar na rede agora.', 'warning');
         }
         return;
       }
@@ -1190,34 +1971,107 @@
           });
           updateStorageBadge('cloud');
         } catch (err) {
-          console.error('Erro ao salvar na nuvem:', err);
           updateStorageBadge('cloud', 'Falha na Nuvem');
         }
       }
     }
 
+    /* =========================================================================
+       CONTROLE DE ALÇADAS (TREINAMENTOS + OCORRÊNCIAS)
+    ========================================================================= */
     function getRoleLabel(role) {
-      if (role === 'admin') return 'ADM (Acesso Total)';
-      if (role === 'manager') return 'Gerencial (Cadastros & Ativações)';
-      return 'Somente Leitura (Consulta)';
-    }
-
-    function canWriteData() {
-      return currentSessionUser && (currentSessionUser.role === 'manager' || currentSessionUser.role === 'admin');
+      switch (role) {
+        case 'admin': return 'ADM (Acesso Total)';
+        case 'qualidade': return 'Qualidade (Ocorrências & Plano Ação)';
+        case 'engenharia': return 'Engenharia (Análise & Plano Ação)';
+        case 'manager': return 'Gerencial (Treinamentos)';
+        default: return 'Somente Leitura (Consulta)';
+      }
     }
 
     function isAdminUser() {
       return currentSessionUser && currentSessionUser.role === 'admin';
     }
 
+    // Permissões Treinamentos
+    function canWriteTreinamentos() {
+      return currentSessionUser && ['admin', 'manager', 'qualidade', 'engenharia'].includes(currentSessionUser.role);
+    }
+
+    // Permissões Ocorrências
+    function canLaunchOcorrencia() {
+      return currentSessionUser && ['admin', 'qualidade'].includes(currentSessionUser.role);
+    }
+    function canEditEngenhariaOc() {
+      return currentSessionUser && ['admin', 'engenharia'].includes(currentSessionUser.role);
+    }
+    function canEditPlanoAcaoOc() {
+      return currentSessionUser && ['admin', 'qualidade', 'engenharia'].includes(currentSessionUser.role);
+    }
+    function canManageOcLists() {
+      return currentSessionUser && ['admin', 'qualidade', 'engenharia'].includes(currentSessionUser.role);
+    }
+
+    function hasPermissionForScope(scope, userObj = currentSessionUser) {
+      if (!userObj) return false;
+      const role = userObj.role;
+      if (role === 'admin') return true;
+      switch (scope) {
+        case 'admin':
+          return role === 'admin';
+        case 'ocorrencias_module':
+          return ['admin', 'qualidade', 'engenharia', 'manager', 'readonly'].includes(role);
+        case 'treinamentos_write':
+          return ['admin', 'manager', 'qualidade', 'engenharia'].includes(role);
+        case 'oc_launch':
+          return ['admin', 'qualidade'].includes(role);
+        case 'oc_lists':
+        case 'oc_plano':
+          return ['admin', 'qualidade', 'engenharia'].includes(role);
+        case 'oc_eng':
+          return ['admin', 'engenharia'].includes(role);
+        default:
+          return true;
+      }
+    }
+
     /* =========================================================================
-       LOGIN E CONTROLE DE TELAS POR PERFIL
+       AUTENTICAÇÃO SOB DEMANDA POR MÓDULO / AÇÃO (SEM TELA INICIAL DE SENHA)
     ========================================================================= */
-    window.handleAppLogin = async function(e) {
+    window.requestAccess = function(scope, onGranted, title = 'Autenticação Necessária', description = 'Informe seu usuário e senha para acessar este módulo ou ação.') {
+      if (hasPermissionForScope(scope)) {
+        if (typeof onGranted === 'function') onGranted();
+        return;
+      }
+
+      pendingAuthRequest = { scope, onGranted };
+      document.getElementById('auth-modal-scope').textContent = currentSessionUser
+        ? `SESSÃO ATUAL: ${currentSessionUser.username} (${getRoleLabel(currentSessionUser.role)})`
+        : 'ACESSO RESTRITO DO MÓDULO';
+      document.getElementById('auth-modal-title').textContent = title;
+      document.getElementById('auth-modal-desc').textContent = description;
+
+      const userInput = document.getElementById('auth-modal-username');
+      const passInput = document.getElementById('auth-modal-password');
+      userInput.value = currentSessionUser ? currentSessionUser.username : '';
+      passInput.value = '';
+      document.getElementById('auth-modal').classList.remove('hidden');
+      setTimeout(() => {
+        if (userInput.value) passInput.focus();
+        else userInput.focus();
+      }, 30);
+    };
+
+    window.closeAuthModal = function() {
+      pendingAuthRequest = null;
+      document.getElementById('auth-modal').classList.add('hidden');
+    };
+
+    window.handleAuthModalSubmit = async function(e) {
       e.preventDefault();
       await ensureDefaultAdminAccount(appData);
-      const usernameInput = document.getElementById('login-username').value.trim().toUpperCase();
-      const passwordInput = document.getElementById('login-password').value;
+      const usernameInput = document.getElementById('auth-modal-username').value.trim().toUpperCase();
+      const passwordInput = document.getElementById('auth-modal-password').value;
 
       const userRecord = appData.users.find(u => String(u.username || '').trim().toUpperCase() === usernameInput);
       if (!userRecord) {
@@ -1231,116 +2085,589 @@
         return;
       }
 
-      currentSessionUser = {
+      const candidateUser = {
         id: userRecord.id,
         username: userRecord.username,
         role: userRecord.role
       };
 
-      document.getElementById('login-password').value = '';
-      document.getElementById('login-screen').classList.add('hidden');
+      const req = pendingAuthRequest;
+      if (req && !hasPermissionForScope(req.scope, candidateUser)) {
+        showToast(`O perfil "${getRoleLabel(candidateUser.role)}" não possui alçada para esta ação.`, 'error');
+        return;
+      }
+
+      currentSessionUser = candidateUser;
+      document.getElementById('auth-modal-password').value = '';
+      closeAuthModal();
+      applyRolePermissionsUI();
+      showPortalHub();
+      showToast(`Acesso liberado para ${currentSessionUser.username}!`, 'success');
+
+      if (req && typeof req.onGranted === 'function') {
+        req.onGranted();
+      }
+    };
+
+    window.showPortalHub = function() {
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('portal-hub-screen').classList.remove('hidden');
+
+      if (currentSessionUser) {
+        document.getElementById('hub-user-name').textContent = currentSessionUser.username;
+        document.getElementById('hub-user-role-badge').textContent = getRoleLabel(currentSessionUser.role);
+        document.getElementById('hub-lock-btn').classList.remove('hidden');
+      } else {
+        document.getElementById('hub-user-name').textContent = 'Consulta Livre';
+        document.getElementById('hub-user-role-badge').textContent = 'Abertura direta • Senha por módulo';
+        document.getElementById('hub-lock-btn').classList.add('hidden');
+      }
+
+      // Resumos nos cards do Hub
+      document.getElementById('hub-oc-total').textContent = appData.ocorrencias.length;
+      document.getElementById('hub-oc-aguardando').textContent = appData.ocorrencias.filter(o => o.status === 'AGUARDANDO ANALISE').length;
+      document.getElementById('hub-oc-concluidas').textContent = appData.ocorrencias.filter(o => o.status === 'CONCLUIDO').length;
+
+      document.getElementById('hub-tr-total').textContent = appData.treinamentos.length;
+      document.getElementById('hub-tr-colabs').textContent = appData.colaboradores.filter(c => c.ativo).length;
+      document.getElementById('hub-tr-regs').textContent = appData.registros.length;
+
+      document.getElementById('hub-oc-perm-label').textContent = currentSessionUser
+        ? `Sessão: ${currentSessionUser.username} (${getRoleLabel(currentSessionUser.role)})`
+        : 'Senha solicitada ao abrir o módulo';
+
+      document.getElementById('hub-tr-perm-label').textContent = currentSessionUser
+        ? `Sessão: ${currentSessionUser.username} (${getRoleLabel(currentSessionUser.role)})`
+        : 'Consulta aberta • Senha por módulo';
+    };
+
+    window.enterModule = function(moduleName, initialView = null) {
+      activeModule = moduleName;
+      document.getElementById('portal-hub-screen').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
 
       applyRolePermissionsUI();
-      switchView('overview');
-      showToast(`Bem-vindo, ${currentSessionUser.username} (${getRoleLabel(currentSessionUser.role)})!`, 'success');
+
+      if (initialView) {
+        switchView(initialView);
+      } else if (moduleName === 'ocorrencias') {
+        switchView('oc-dashboard');
+      } else {
+        switchView('overview');
+      }
     };
 
     window.logoutApp = function() {
       currentSessionUser = null;
-      document.getElementById('app-shell').classList.add('hidden');
-      document.getElementById('login-screen').classList.remove('hidden');
-      document.getElementById('login-username').focus();
+      applyRolePermissionsUI();
+      showPortalHub();
+      showToast('Sessão bloqueada. A senha será solicitada ao acessar módulos ou ações restritas.', 'info');
     };
 
     function applyRolePermissionsUI() {
-      if (!currentSessionUser) return;
-      const role = currentSessionUser.role;
+      const role = currentSessionUser ? currentSessionUser.role : 'guest';
 
-      document.getElementById('sidebar-user-name').textContent = currentSessionUser.username;
-      document.getElementById('sidebar-user-role').textContent = getRoleLabel(role);
+      document.getElementById('sidebar-user-name').textContent = currentSessionUser ? currentSessionUser.username : 'Consulta Livre';
+      document.getElementById('sidebar-user-role').textContent = currentSessionUser ? getRoleLabel(role) : 'Senha solicitada por módulo';
 
+      // Identidade visual do módulo na barra lateral
+      const brandIcon = document.getElementById('sidebar-brand-icon');
+      const brandCode = document.getElementById('sidebar-brand-code');
+      const brandTitle = document.getElementById('sidebar-brand-title');
+
+      if (activeModule === 'ocorrencias') {
+        brandIcon.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-700 flex items-center justify-center text-white text-base shadow-md shrink-0';
+        brandIcon.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+        brandCode.className = 'text-[10px] font-extrabold uppercase tracking-wider text-indigo-400 block';
+        brandCode.textContent = 'REV2 • AST';
+        brandTitle.textContent = 'Controle de Ocorrências';
+        document.getElementById('nav-treinamentos').classList.add('hidden');
+        document.getElementById('nav-ocorrencias').classList.remove('hidden');
+      } else {
+        brandIcon.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white text-base shadow-md shrink-0';
+        brandIcon.innerHTML = '<i class="fa-solid fa-graduation-cap"></i>';
+        brandCode.className = 'text-[10px] font-extrabold uppercase tracking-wider text-blue-400 block';
+        brandCode.textContent = 'Cód. 1997 • REV6';
+        brandTitle.textContent = 'Gestão de treinamentos rev6';
+        document.getElementById('nav-ocorrencias').classList.add('hidden');
+        document.getElementById('nav-treinamentos').classList.remove('hidden');
+      }
+
+      // Badge do topo
       const topBadge = document.getElementById('role-topbar-badge');
       if (role === 'admin') {
         topBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800';
         topBadge.innerHTML = `<i class="fa-solid fa-shield-halved mr-1"></i> ADM: ${currentSessionUser.username}`;
-      } else if (role === 'manager') {
+      } else if (role === 'qualidade') {
+        topBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800';
+        topBadge.innerHTML = `<i class="fa-solid fa-award mr-1"></i> Qualidade: ${currentSessionUser.username}`;
+      } else if (role === 'engenharia') {
         topBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+        topBadge.innerHTML = `<i class="fa-solid fa-microchip mr-1"></i> Engenharia: ${currentSessionUser.username}`;
+      } else if (role === 'manager') {
+        topBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800';
         topBadge.innerHTML = `<i class="fa-solid fa-user-pen mr-1"></i> Gerencial: ${currentSessionUser.username}`;
-      } else {
-        topBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800';
+      } else if (role === 'readonly') {
+        topBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-800';
         topBadge.innerHTML = `<i class="fa-solid fa-eye mr-1"></i> Somente Leitura: ${currentSessionUser.username}`;
+      } else {
+        topBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+        topBadge.innerHTML = `<i class="fa-solid fa-lock-open mr-1"></i> Consulta Livre • Senha por Módulo`;
       }
 
-      document.querySelectorAll('#sidebar-nav .nav-btn').forEach(btn => {
-        const allowed = (btn.dataset.roles || '').split(',');
-        btn.classList.toggle('hidden', !allowed.includes(role));
-      });
-
-      const mgrGroup = document.querySelector('[data-role-group="manager"]');
-      if (mgrGroup) mgrGroup.classList.toggle('hidden', role === 'readonly');
-
-      const admGroup = document.querySelector('[data-role-group="admin"]');
-      if (admGroup) admGroup.classList.toggle('hidden', role !== 'admin');
-
-      const adminTools = document.getElementById('admin-sidebar-tools');
-      if (adminTools) adminTools.classList.toggle('hidden', role !== 'admin');
-
-      const newRegBtn = document.getElementById('overview-new-reg-btn');
-      if (newRegBtn) newRegBtn.classList.toggle('hidden', role === 'readonly');
-
+      // Ferramentas exclusivas de ADM só aparecem quando autenticado como ADM
+      const adm = isAdminUser();
+      document.getElementById('admin-sidebar-tools').classList.toggle('hidden', !adm);
       const thRegAcao = document.getElementById('th-registro-acao');
-      if (thRegAcao) thRegAcao.classList.toggle('hidden', role !== 'admin');
+      if (thRegAcao) thRegAcao.classList.toggle('hidden', !adm);
     }
 
     window.switchView = function(viewName) {
-      if (!currentSessionUser) return;
-      const role = currentSessionUser.role;
-
-      if (role === 'readonly' && ['registro', 'matriz', 'pre-cadastro', 'usuarios'].includes(viewName)) {
-        viewName = 'overview';
+      if (['registro', 'matriz', 'pre-cadastro'].includes(viewName) && !hasPermissionForScope('treinamentos_write')) {
+        requestAccess('treinamentos_write', () => switchView(viewName));
+        return;
       }
-      if (role === 'manager' && viewName === 'usuarios') {
-        viewName = 'overview';
+      if (viewName === 'oc-nova' && !hasPermissionForScope('oc_launch')) {
+        requestAccess('oc_launch', () => switchView(viewName));
+        return;
+      }
+      if (viewName === 'oc-cadastros' && !hasPermissionForScope('oc_lists')) {
+        requestAccess('oc_lists', () => switchView(viewName));
+        return;
+      }
+      if (viewName === 'usuarios' && !isAdminUser()) {
+        requestAccess('admin', () => switchView(viewName));
+        return;
       }
 
       document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
       const target = document.getElementById(`view-${viewName}`);
       if (target) target.classList.remove('hidden');
 
-      document.querySelectorAll('#sidebar-nav .nav-btn').forEach(btn => {
-        const active = btn.dataset.nav === viewName;
-        btn.classList.toggle('bg-blue-600', active);
-        btn.classList.toggle('text-white', active);
+      const activeColorClass = activeModule === 'ocorrencias' ? 'bg-indigo-600' : 'bg-blue-600';
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isCurrent = btn.dataset.nav === viewName && btn.dataset.module === activeModule;
+        btn.classList.remove('bg-blue-600', 'bg-indigo-600', 'text-white');
+        if (isCurrent) {
+          btn.classList.add(activeColorClass, 'text-white');
+        }
       });
 
       const meta = {
-        overview: ['Visão Geral & Indicadores', 'Monitoramento executivo de conformidade, reciclagens e aptidão operacional.'],
+        overview: ['Visão Geral & Indicadores (Treinamentos)', 'Monitoramento executivo de conformidade, reciclagens e aptidão operacional.'],
         'aptidao-etapa': ['Aptidão por Etapa / Posto', 'Auditoria de liberação e pendências por posto de trabalho.'],
         'historico-colab': ['Histórico por Colaborador', 'Consulta individual de capacitações e postos habilitados.'],
         registro: ['Registro de Treinamentos', 'Lançamento de treinamentos realizados por colaborador.'],
         matriz: ['Matriz Treinamento × Etapa', 'Definição de treinamentos obrigatórios por posto de trabalho.'],
         'pre-cadastro': ['Pré-Cadastro Mestre', 'Criação, edição, ativação, desativação e exclusão de treinamentos, colaboradores e etapas.'],
-        usuarios: ['Usuários & Controle de Senhas (ADM)', 'Criação, alteração de senhas e exclusão de usuários do sistema.']
+        'oc-dashboard': ['Dashboard & KPIs — Ocorrências REV2', 'Indicadores consolidados por cliente, modelo, tipo de ocorrência e status de tratativa.'],
+        'oc-lista': ['Registros & Tratativas de Ocorrências', 'Consulta filtrada, análise técnica (Engenharia) e plano de ação (Qualidade / Engenharia).'],
+        'oc-nova': ['Lançar Nova Ocorrência (REV2)', 'Registro de não conformidade ou ocorrência operacional (Qualidade / ADM).'],
+        'oc-cadastros': ['Listas Auxiliares — Ocorrências', 'Gerenciamento de clientes, modelos, tipos de ocorrência e setores.'],
+        usuarios: ['Usuários & Controle de Senhas (ADM)', 'Criação, alteração de senhas e definição de alçadas para ambos os sistemas.']
       };
 
-      const info = meta[viewName] || meta.overview;
+      const info = meta[viewName] || ['Portal Integrado AST', 'Gestão Unificada'];
       document.getElementById('page-title').textContent = info[0];
       document.getElementById('page-subtitle').textContent = info[1];
 
       if (window.innerWidth < 1024) {
-        document.getElementById('sidebar-nav').classList.add('hidden');
+        document.getElementById('nav-treinamentos').classList.add('hidden');
+        document.getElementById('nav-ocorrencias').classList.add('hidden');
       }
 
       refreshAllViews();
     };
 
     window.toggleMobileNav = function() {
-      document.getElementById('sidebar-nav').classList.toggle('hidden');
+      const targetNav = activeModule === 'ocorrencias'
+        ? document.getElementById('nav-ocorrencias')
+        : document.getElementById('nav-treinamentos');
+      targetNav.classList.toggle('hidden');
     };
 
     /* =========================================================================
-       MODAL DE EDIÇÃO DE CADASTROS (EXCLUSIVO ADM)
+       LÓGICA DO MÓDULO 2: OCORRÊNCIAS REV2
+    ========================================================================= */
+    function getOcStatusBadge(status) {
+      const s = String(status || '').toUpperCase();
+      if (s === 'CONCLUIDO') return 'bg-emerald-100 text-emerald-800';
+      if (s === 'AGUARDANDO ANALISE') return 'bg-amber-100 text-amber-800';
+      if (s === 'EM ANALISE ENGENHARIA') return 'bg-purple-100 text-purple-800';
+      if (s === 'PLANO DE ACAO EM ANDAMENTO') return 'bg-blue-100 text-blue-800';
+      return 'bg-sky-100 text-sky-800';
+    }
+
+    window.handleAddOcorrencia = async function(e) {
+      e.preventDefault();
+      if (!canLaunchOcorrencia()) {
+        showToast('Apenas Qualidade ou ADM podem lançar novas ocorrências.', 'error');
+        return;
+      }
+
+      const year = new Date().getFullYear();
+      const prefix = `OC-${year}-`;
+      let maxNum = 0;
+      appData.ocorrencias.forEach(o => {
+        const p = String(o.protocolo || '').toUpperCase();
+        if (p.startsWith(prefix)) {
+          const n = parseInt(p.slice(prefix.length), 10);
+          if (Number.isFinite(n) && n > maxNum) maxNum = n;
+        }
+      });
+      const protocolo = `${prefix}${String(maxNum + 1).padStart(3, '0')}`;
+
+      const acaoInicial = document.getElementById('oc-acao-inicial').value.trim().toUpperCase();
+      const statusInicial = document.getElementById('oc-status-inicial').value;
+
+      appData.ocorrencias.unshift({
+        id: 'oc_' + Date.now(),
+        protocolo,
+        data: document.getElementById('oc-data').value,
+        cliente: document.getElementById('oc-cliente').value,
+        setor: document.getElementById('oc-setor').value,
+        modelo: document.getElementById('oc-modelo').value,
+        tipo: document.getElementById('oc-tipo').value,
+        quantidade: parseInt(document.getElementById('oc-qtd').value, 10) || 1,
+        os: document.getElementById('oc-os').value.trim().toUpperCase(),
+        serie: document.getElementById('oc-serie').value.trim().toUpperCase(),
+        evidenciaLink: document.getElementById('oc-evidencia-link').value.trim(),
+        descricao: document.getElementById('oc-descricao').value.trim().toUpperCase(),
+        causaRaiz: '',
+        parecerEngenharia: '',
+        responsavelEngenharia: '',
+        planoAcao: acaoInicial,
+        responsavelAcao: acaoInicial ? currentSessionUser.username : '',
+        prazoAcao: '',
+        status: statusInicial,
+        criadoPor: currentSessionUser.username
+      });
+
+      await saveData();
+      e.target.reset();
+      document.getElementById('oc-data').value = getRelativeDateISO(0);
+      document.getElementById('oc-qtd').value = '1';
+      showToast(`Ocorrência ${protocolo} registrada com sucesso!`, 'success');
+      switchView('oc-lista');
+    };
+
+    window.openOcModal = function(ocId) {
+      const oc = appData.ocorrencias.find(o => o.id === ocId);
+      if (!oc) return;
+      currentOcEditId = ocId;
+
+      document.getElementById('oc-modal-badge').textContent = `${oc.protocolo} • DATA: ${oc.data}`;
+      document.getElementById('oc-modal-title').textContent = `${oc.cliente} — ${oc.modelo}`;
+
+      document.getElementById('oc-modal-summary').innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div><span class="text-slate-500 font-bold">Tipo:</span> <strong>${escapeHTML(oc.tipo)}</strong></div>
+          <div><span class="text-slate-500 font-bold">Setor:</span> <strong>${escapeHTML(oc.setor)}</strong></div>
+          <div><span class="text-slate-500 font-bold">Quantidade:</span> <strong>${oc.quantidade} pç(s)</strong></div>
+          <div><span class="text-slate-500 font-bold">OS / NF:</span> <strong>${escapeHTML(oc.os || '-')}</strong></div>
+          <div><span class="text-slate-500 font-bold">Série / Lote:</span> <strong>${escapeHTML(oc.serie || '-')}</strong></div>
+          <div><span class="text-slate-500 font-bold">Lançado por:</span> <strong>${escapeHTML(oc.criadoPor || '-')}</strong></div>
+        </div>
+        <div class="pt-2 border-t border-slate-200">
+          <span class="text-slate-500 font-bold">Descrição da Ocorrência:</span>
+          <p class="text-slate-800 font-medium mt-0.5">${escapeHTML(oc.descricao)}</p>
+        </div>
+        ${oc.evidenciaLink ? `<div><span class="text-slate-500 font-bold">Evidência:</span> ${renderMaterialLink(oc.evidenciaLink)}</div>` : ''}
+      `;
+
+      const canEng = canEditEngenhariaOc();
+      const canPA = canEditPlanoAcaoOc();
+
+      const causaEl = document.getElementById('oc-edit-causa');
+      const parecerEl = document.getElementById('oc-edit-parecer');
+      const respEngEl = document.getElementById('oc-edit-resp-eng');
+      causaEl.value = oc.causaRaiz || '';
+      parecerEl.value = oc.parecerEngenharia || '';
+      respEngEl.value = oc.responsavelEngenharia || (canEng ? currentSessionUser.username : '');
+      causaEl.disabled = !canEng;
+      parecerEl.disabled = !canEng;
+      respEngEl.disabled = !canEng;
+
+      const engBadge = document.getElementById('oc-eng-lock-badge');
+      engBadge.textContent = canEng ? 'Editável (Engenharia / ADM)' : 'Somente Leitura';
+      engBadge.className = canEng
+        ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200 text-amber-900'
+        : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700';
+
+      const acaoEl = document.getElementById('oc-edit-acao');
+      const respAcaoEl = document.getElementById('oc-edit-resp-acao');
+      const prazoEl = document.getElementById('oc-edit-prazo');
+      const statusEl = document.getElementById('oc-edit-status');
+      acaoEl.value = oc.planoAcao || '';
+      respAcaoEl.value = oc.responsavelAcao || (canPA ? currentSessionUser.username : '');
+      prazoEl.value = oc.prazoAcao || '';
+      statusEl.value = oc.status || 'AGUARDANDO ANALISE';
+
+      acaoEl.disabled = !canPA;
+      respAcaoEl.disabled = !canPA;
+      prazoEl.disabled = !canPA;
+      statusEl.disabled = !canPA;
+
+      const paBadge = document.getElementById('oc-pa-lock-badge');
+      paBadge.textContent = canPA ? 'Editável (Qualidade / Eng. / ADM)' : 'Somente Leitura';
+      paBadge.className = canPA
+        ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-200 text-blue-900'
+        : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700';
+
+      document.getElementById('oc-modal-save-btn').classList.toggle('hidden', !canEng && !canPA);
+      document.getElementById('oc-modal').classList.remove('hidden');
+    };
+
+    window.closeOcModal = function() {
+      currentOcEditId = null;
+      document.getElementById('oc-modal').classList.add('hidden');
+    };
+
+    window.handleSaveOcModal = async function(e) {
+      e.preventDefault();
+      if (!currentOcEditId) return;
+      const oc = appData.ocorrencias.find(o => o.id === currentOcEditId);
+      if (!oc) return;
+
+      if (canEditEngenhariaOc()) {
+        oc.causaRaiz = document.getElementById('oc-edit-causa').value.trim().toUpperCase();
+        oc.parecerEngenharia = document.getElementById('oc-edit-parecer').value.trim().toUpperCase();
+        oc.responsavelEngenharia = document.getElementById('oc-edit-resp-eng').value.trim().toUpperCase();
+      }
+      if (canEditPlanoAcaoOc()) {
+        oc.planoAcao = document.getElementById('oc-edit-acao').value.trim().toUpperCase();
+        oc.responsavelAcao = document.getElementById('oc-edit-resp-acao').value.trim().toUpperCase();
+        oc.prazoAcao = document.getElementById('oc-edit-prazo').value;
+        oc.status = document.getElementById('oc-edit-status').value;
+      }
+
+      await saveData();
+      closeOcModal();
+      refreshAllViews();
+      showToast(`Ocorrência ${oc.protocolo} atualizada!`, 'success');
+    };
+
+    window.deleteOcorrencia = function(ocId) {
+      if (!isAdminUser()) {
+        showToast('Apenas o ADM pode excluir ocorrências.', 'error');
+        return;
+      }
+      const oc = appData.ocorrencias.find(o => o.id === ocId);
+      if (!oc) return;
+      openConfirmModal(
+        'Excluir Ocorrência (ADM)',
+        `Deseja excluir definitivamente a ocorrência ${oc.protocolo}?`,
+        async () => {
+          appData.ocorrencias = appData.ocorrencias.filter(o => o.id !== ocId);
+          await saveData();
+          refreshAllViews();
+          showToast(`Ocorrência ${oc.protocolo} excluída.`, 'info');
+        }
+      );
+    };
+
+    window.handleAddOcAux = async function(e, listKey, inputId) {
+      e.preventDefault();
+      if (!canManageOcLists()) return;
+      const input = document.getElementById(inputId);
+      const val = input.value.trim().toUpperCase();
+      if (!val) return;
+      if (!appData.ocorrenciasAux[listKey].includes(val)) {
+        appData.ocorrenciasAux[listKey].push(val);
+        await saveData();
+        refreshAllViews();
+        showToast('Item adicionado à lista!', 'success');
+      } else {
+        showToast('Item já cadastrado.', 'warning');
+      }
+      input.value = '';
+    };
+
+    window.deleteOcAux = async function(listKey, idx) {
+      if (!isAdminUser()) {
+        showToast('Apenas o ADM pode remover itens das listas auxiliares.', 'error');
+        return;
+      }
+      appData.ocorrenciasAux[listKey].splice(idx, 1);
+      await saveData();
+      refreshAllViews();
+      showToast('Item removido.', 'info');
+    };
+
+    window.resetOcFilters = function() {
+      document.getElementById('oc-filter-busca').value = '';
+      document.getElementById('oc-filter-cliente').value = '';
+      document.getElementById('oc-filter-tipo').value = '';
+      document.getElementById('oc-filter-status').value = '';
+      renderOcLista();
+    };
+
+    function renderBarBreakdown(containerId, itemsArray, barColorClass) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      if (!itemsArray.length) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Sem dados registrados.</p>`;
+        return;
+      }
+      const maxVal = Math.max(...itemsArray.map(i => i.count), 1);
+      container.innerHTML = itemsArray.slice(0, 6).map(item => {
+        const pct = Math.round((item.count / maxVal) * 100);
+        return `
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1 gap-2">
+              <span class="text-slate-700 truncate" title="${escapeHTML(item.label)}">${escapeHTML(item.label)}</span>
+              <span class="text-slate-900 shrink-0">${item.count} (${item.pecas} pç)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full rounded-full ${barColorClass}" style="width:${pct}%;"></div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderOcorrenciasViews() {
+      const ocs = appData.ocorrencias || [];
+      const totalPecas = ocs.reduce((acc, o) => acc + (Number(o.quantidade) || 0), 0);
+      const aguardando = ocs.filter(o => o.status === 'AGUARDANDO ANALISE').length;
+      const concluidas = ocs.filter(o => o.status === 'CONCLUIDO').length;
+      const andamento = ocs.length - aguardando - concluidas;
+      const taxa = ocs.length > 0 ? Math.round((concluidas / ocs.length) * 100) : 0;
+
+      document.getElementById('oc-kpi-total').textContent = ocs.length;
+      document.getElementById('oc-kpi-pecas').textContent = `${totalPecas} peça(s) afetada(s)`;
+      document.getElementById('oc-kpi-aguardando').textContent = aguardando;
+      document.getElementById('oc-kpi-andamento').textContent = andamento;
+      document.getElementById('oc-kpi-concluidas').textContent = concluidas;
+      document.getElementById('oc-kpi-taxa').textContent = `${taxa}% de encerramento`;
+
+      const groupByField = (field) => {
+        const map = {};
+        ocs.forEach(o => {
+          const k = o[field] || 'NÃO INFORMADO';
+          if (!map[k]) map[k] = { label: k, count: 0, pecas: 0 };
+          map[k].count++;
+          map[k].pecas += Number(o.quantidade) || 0;
+        });
+        return Object.values(map).sort((a, b) => b.count - a.count);
+      };
+
+      renderBarBreakdown('oc-chart-clientes', groupByField('cliente'), 'bg-indigo-600');
+      renderBarBreakdown('oc-chart-tipos', groupByField('tipo'), 'bg-amber-500');
+      renderBarBreakdown('oc-chart-modelos', groupByField('modelo'), 'bg-blue-600');
+
+      const pendingList = ocs.filter(o => o.status !== 'CONCLUIDO').slice(0, 8);
+      const dashTbody = document.getElementById('oc-dash-pending-tbody');
+      dashTbody.innerHTML = pendingList.length
+        ? pendingList.map(o => `
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-3 font-extrabold text-indigo-600">${escapeHTML(o.protocolo)}</td>
+              <td class="py-3 px-3 text-slate-600">${o.data}</td>
+              <td class="py-3 px-3 font-semibold text-slate-800">${escapeHTML(o.cliente)}</td>
+              <td class="py-3 px-3 text-slate-700">${escapeHTML(o.modelo)}</td>
+              <td class="py-3 px-3 text-slate-700">${escapeHTML(o.tipo)}</td>
+              <td class="py-3 px-3 font-bold">${o.quantidade}</td>
+              <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getOcStatusBadge(o.status)}">${escapeHTML(o.status)}</span></td>
+              <td class="py-3 px-3 text-right">
+                <button type="button" onclick="openOcModal('${o.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition">
+                  ${canEditEngenhariaOc() || canEditPlanoAcaoOc() ? 'Tratar / Analisar' : 'Visualizar'}
+                </button>
+              </td>
+            </tr>`).join('')
+        : `<tr><td colspan="8" class="text-center text-slate-500 py-6">Nenhuma ocorrência pendente no momento.</td></tr>`;
+
+      // Preenche selects de formulário e filtros
+      const aux = appData.ocorrenciasAux;
+      const fillSel = (id, arr, emptyLabel = null) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = (emptyLabel ? `<option value="">${emptyLabel}</option>` : '') +
+          arr.map(v => `<option value="${escapeHTML(v)}">${escapeHTML(v)}</option>`).join('');
+        if (prev && (arr.includes(prev) || prev === '')) el.value = prev;
+      };
+
+      fillSel('oc-cliente', aux.clientes);
+      fillSel('oc-setor', aux.setores);
+      fillSel('oc-modelo', aux.modelos);
+      fillSel('oc-tipo', aux.tiposOcorrencia);
+      fillSel('oc-filter-cliente', aux.clientes, 'TODOS OS CLIENTES');
+      fillSel('oc-filter-tipo', aux.tiposOcorrencia, 'TODOS OS TIPOS');
+
+      renderOcLista();
+
+      // Listas auxiliares
+      const adm = isAdminUser();
+      ['clientes', 'modelos', 'tiposOcorrencia', 'setores'].forEach(key => {
+        const box = document.getElementById(`oc-list-${key}`);
+        if (!box) return;
+        box.innerHTML = (aux[key] || []).map((item, idx) => `
+          <div class="flex items-center justify-between gap-2 text-xs px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">
+            <span class="font-semibold text-slate-800">${escapeHTML(item)}</span>
+            ${adm ? `<button type="button" onclick="deleteOcAux('${key}', ${idx})" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-50 text-rose-700 hover:bg-rose-100">Remover</button>` : ''}
+          </div>`).join('');
+      });
+    }
+
+    window.renderOcLista = function() {
+      const busca = (document.getElementById('oc-filter-busca')?.value || '').trim().toUpperCase();
+      const fCliente = document.getElementById('oc-filter-cliente')?.value || '';
+      const fTipo = document.getElementById('oc-filter-tipo')?.value || '';
+      const fStatus = document.getElementById('oc-filter-status')?.value || '';
+
+      const filtered = (appData.ocorrencias || []).filter(o => {
+        if (fCliente && o.cliente !== fCliente) return false;
+        if (fTipo && o.tipo !== fTipo) return false;
+        if (fStatus && o.status !== fStatus) return false;
+        if (busca) {
+          const hay = `${o.protocolo} ${o.cliente} ${o.modelo} ${o.os} ${o.serie} ${o.tipo} ${o.setor} ${o.descricao} ${o.causaRaiz} ${o.planoAcao}`.toUpperCase();
+          if (!hay.includes(busca)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('oc-lista-count').textContent = filtered.length;
+      const roleHint = document.getElementById('oc-role-hint');
+      if (roleHint) {
+        if (!currentSessionUser) {
+          roleHint.textContent = 'Consulta livre • Senha solicitada ao editar Análise ou Plano de Ação';
+        } else {
+          const r = currentSessionUser.role;
+          roleHint.textContent = r === 'admin'
+            ? 'Alçada ADM: Lançamento, Análise, Plano de Ação e Exclusão'
+            : r === 'qualidade'
+              ? 'Alçada Qualidade: Lançamento e Plano de Ação'
+              : r === 'engenharia'
+                ? 'Alçada Engenharia: Análise Técnica e Plano de Ação'
+                : 'Alçada Somente Leitura';
+        }
+      }
+
+      const adm = isAdminUser();
+      const tbody = document.getElementById('oc-lista-tbody');
+      tbody.innerHTML = filtered.length
+        ? filtered.map(o => `
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-3 font-extrabold text-indigo-600 whitespace-nowrap">${escapeHTML(o.protocolo)}</td>
+              <td class="py-3 px-3 text-slate-600 whitespace-nowrap">${o.data}</td>
+              <td class="py-3 px-3 font-semibold text-slate-800">${escapeHTML(o.cliente)}</td>
+              <td class="py-3 px-3 text-slate-700">${escapeHTML(o.modelo)}</td>
+              <td class="py-3 px-3 text-slate-600">${escapeHTML(o.os || '-')} / ${escapeHTML(o.serie || '-')}</td>
+              <td class="py-3 px-3 text-slate-700"><div>${escapeHTML(o.tipo)}</div><div class="text-[10px] text-slate-400">${escapeHTML(o.setor)}</div></td>
+              <td class="py-3 px-3 font-bold">${o.quantidade}</td>
+              <td class="py-3 px-3 text-slate-700 max-w-xs truncate" title="${escapeHTML(o.descricao)}">${escapeHTML(o.descricao)}</td>
+              <td class="py-3 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getOcStatusBadge(o.status)}">${escapeHTML(o.status)}</span></td>
+              <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
+                <button type="button" onclick="requestAccess('oc_plano', () => openOcModal('${o.id}'), 'Tratar / Analisar Ocorrência (${escapeHTML(o.protocolo)})', 'Informe a senha de Engenharia, Qualidade ou ADM para registrar análise ou plano de ação.')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition">
+                  Analisar / Ação
+                </button>
+                ${adm ? `<button type="button" onclick="deleteOcorrencia('${o.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">Excluir</button>` : ''}
+              </td>
+            </tr>`).join('')
+        : `<tr><td colspan="10" class="text-center text-slate-500 py-6">Nenhuma ocorrência encontrada para os filtros selecionados.</td></tr>`;
+    };
+
+    /* =========================================================================
+       MODAL DE EDIÇÃO DE CADASTROS DE TREINAMENTOS (EXCLUSIVO ADM)
     ========================================================================= */
     window.closeEditModal = function() {
       currentEditContext = null;
@@ -1524,106 +2851,71 @@
     };
 
     /* =========================================================================
-       EXCLUSÃO DE CADASTROS (EXCLUSIVO ADM)
+       EXCLUSÕES E AÇÕES DO MÓDULO TREINAMENTOS
     ========================================================================= */
     window.deleteTreinamento = function(id) {
-      if (!isAdminUser()) {
-        showToast('Apenas o ADM pode excluir treinamentos.', 'error');
-        return;
-      }
+      if (!isAdminUser()) return;
       const tr = appData.treinamentos.find(t => t.id === id);
       if (!tr) return;
-      openConfirmModal(
-        'Excluir Treinamento (ADM)',
-        `Deseja excluir definitivamente o treinamento "${tr.codigo} — ${tr.descricao}" e seus vínculos na matriz?`,
-        async () => {
-          appData.treinamentos = appData.treinamentos.filter(t => t.id !== id);
-          Object.keys(appData.matriz).forEach(k => {
-            if (k.startsWith(`${id}_`)) delete appData.matriz[k];
-          });
-          await saveData();
-          refreshAllViews();
-          showToast(`Treinamento ${tr.codigo} excluído.`, 'info');
-        }
-      );
+      openConfirmModal('Excluir Treinamento (ADM)', `Deseja excluir "${tr.codigo} — ${tr.descricao}"?`, async () => {
+        appData.treinamentos = appData.treinamentos.filter(t => t.id !== id);
+        Object.keys(appData.matriz).forEach(k => { if (k.startsWith(`${id}_`)) delete appData.matriz[k]; });
+        await saveData();
+        refreshAllViews();
+        showToast(`Treinamento ${tr.codigo} excluído.`, 'info');
+      });
     };
 
     window.deleteColaborador = function(id) {
-      if (!isAdminUser()) {
-        showToast('Apenas o ADM pode excluir colaboradores.', 'error');
-        return;
-      }
+      if (!isAdminUser()) return;
       const col = appData.colaboradores.find(c => c.id === id);
       if (!col) return;
-      openConfirmModal(
-        'Excluir Colaborador (ADM)',
-        `Deseja excluir definitivamente o colaborador "${col.nome}" (Mat. ${col.matricula})?`,
-        async () => {
-          appData.colaboradores = appData.colaboradores.filter(c => c.id !== id);
-          appData.registros.forEach(reg => {
-            if (Array.isArray(reg.colaboradoresIds)) {
-              reg.colaboradoresIds = reg.colaboradoresIds.filter(cid => cid !== id);
-            }
-          });
-          await saveData();
-          refreshAllViews();
-          showToast(`Colaborador ${col.nome} excluído.`, 'info');
-        }
-      );
+      openConfirmModal('Excluir Colaborador (ADM)', `Deseja excluir "${col.nome}"?`, async () => {
+        appData.colaboradores = appData.colaboradores.filter(c => c.id !== id);
+        appData.registros.forEach(reg => {
+          if (Array.isArray(reg.colaboradoresIds)) reg.colaboradoresIds = reg.colaboradoresIds.filter(cid => cid !== id);
+        });
+        await saveData();
+        refreshAllViews();
+        showToast(`Colaborador ${col.nome} excluído.`, 'info');
+      });
     };
 
     window.deleteEtapa = function(id) {
-      if (!isAdminUser()) {
-        showToast('Apenas o ADM pode excluir etapas.', 'error');
-        return;
-      }
+      if (!isAdminUser()) return;
       const et = appData.etapas.find(e => e.id === id);
       if (!et) return;
-      openConfirmModal(
-        'Excluir Etapa / Posto (ADM)',
-        `Deseja excluir definitivamente a etapa "${et.nome}" e sua coluna na matriz?`,
-        async () => {
-          appData.etapas = appData.etapas.filter(e => e.id !== id);
-          Object.keys(appData.matriz).forEach(k => {
-            if (k.endsWith(`_${id}`)) delete appData.matriz[k];
-          });
-          await saveData();
-          refreshAllViews();
-          showToast(`Etapa ${et.nome} excluída.`, 'info');
-        }
-      );
+      openConfirmModal('Excluir Etapa (ADM)', `Deseja excluir a etapa "${et.nome}"?`, async () => {
+        appData.etapas = appData.etapas.filter(e => e.id !== id);
+        Object.keys(appData.matriz).forEach(k => { if (k.endsWith(`_${id}`)) delete appData.matriz[k]; });
+        await saveData();
+        refreshAllViews();
+        showToast(`Etapa ${et.nome} excluída.`, 'info');
+      });
     };
 
     window.deleteTipo = function(id) {
       if (!isAdminUser()) return;
       const tp = appData.tipos.find(t => t.id === id);
       if (!tp) return;
-      openConfirmModal(
-        'Excluir Tipo de Treinamento (ADM)',
-        `Deseja excluir o tipo "${tp.nome}"?`,
-        async () => {
-          appData.tipos = appData.tipos.filter(t => t.id !== id);
-          await saveData();
-          refreshAllViews();
-          showToast(`Tipo ${tp.nome} excluído.`, 'info');
-        }
-      );
+      openConfirmModal('Excluir Tipo (ADM)', `Deseja excluir "${tp.nome}"?`, async () => {
+        appData.tipos = appData.tipos.filter(t => t.id !== id);
+        await saveData();
+        refreshAllViews();
+        showToast(`Tipo ${tp.nome} excluído.`, 'info');
+      });
     };
 
     window.deleteReferencia = function(id) {
       if (!isAdminUser()) return;
       const rf = appData.referencias.find(r => r.id === id);
       if (!rf) return;
-      openConfirmModal(
-        'Excluir Referência Macro (ADM)',
-        `Deseja excluir a referência "${rf.nome}"?`,
-        async () => {
-          appData.referencias = appData.referencias.filter(r => r.id !== id);
-          await saveData();
-          refreshAllViews();
-          showToast(`Referência ${rf.nome} excluída.`, 'info');
-        }
-      );
+      openConfirmModal('Excluir Referência (ADM)', `Deseja excluir "${rf.nome}"?`, async () => {
+        appData.referencias = appData.referencias.filter(r => r.id !== id);
+        await saveData();
+        refreshAllViews();
+        showToast(`Referência ${rf.nome} excluída.`, 'info');
+      });
     };
 
     /* =========================================================================
@@ -1631,20 +2923,16 @@
     ========================================================================= */
     window.handleCreateUser = async function(e) {
       e.preventDefault();
-      if (!isAdminUser()) {
-        showToast('Apenas o ADM pode criar usuários.', 'error');
-        return;
-      }
+      if (!isAdminUser()) return;
 
       const username = document.getElementById('new-user-login').value.trim().toUpperCase();
       const role = document.getElementById('new-user-role').value;
       const password = document.getElementById('new-user-pass').value;
 
       if (!username || password.length < 4) {
-        showToast('Informe um login válido e senha com no mínimo 4 caracteres.', 'warning');
+        showToast('Informe login válido e senha com no mínimo 4 caracteres.', 'warning');
         return;
       }
-
       if (appData.users.some(u => String(u.username || '').trim().toUpperCase() === username)) {
         showToast(`O usuário "${username}" já existe.`, 'error');
         return;
@@ -1663,7 +2951,7 @@
       await saveData();
       e.target.reset();
       renderUsuariosView();
-      showToast(`Usuário ${username} (${getRoleLabel(role)}) criado com sucesso!`, 'success');
+      showToast(`Usuário ${username} criado!`, 'success');
     };
 
     window.handleResetUserPassword = async function(userId) {
@@ -1674,7 +2962,7 @@
       const inputEl = document.getElementById(`reset-pass-${userId}`);
       const newPass = inputEl ? inputEl.value : '';
       if (!newPass || newPass.length < 4) {
-        showToast('Digite a nova senha (mín. 4 caracteres) no campo ao lado do usuário.', 'warning');
+        showToast('Digite a nova senha (mín. 4 caracteres).', 'warning');
         if (inputEl) inputEl.focus();
         return;
       }
@@ -1695,16 +2983,12 @@
         return;
       }
 
-      openConfirmModal(
-        'Excluir Usuário',
-        `Deseja remover definitivamente o usuário "${targetUser.username}"?`,
-        async () => {
-          appData.users = appData.users.filter(u => u.id !== userId);
-          await saveData();
-          renderUsuariosView();
-          showToast(`Usuário ${targetUser.username} excluído.`, 'info');
-        }
-      );
+      openConfirmModal('Excluir Usuário', `Deseja remover "${targetUser.username}"?`, async () => {
+        appData.users = appData.users.filter(u => u.id !== userId);
+        await saveData();
+        renderUsuariosView();
+        showToast(`Usuário ${targetUser.username} excluído.`, 'info');
+      });
     };
 
     function renderUsuariosView() {
@@ -1714,9 +2998,13 @@
       tbody.innerHTML = appData.users.map(u => {
         const badgeClass = u.role === 'admin'
           ? 'bg-rose-100 text-rose-800'
-          : u.role === 'manager'
-            ? 'bg-amber-100 text-amber-800'
-            : 'bg-blue-100 text-blue-800';
+          : u.role === 'qualidade'
+            ? 'bg-indigo-100 text-indigo-800'
+            : u.role === 'engenharia'
+              ? 'bg-amber-100 text-amber-800'
+              : u.role === 'manager'
+                ? 'bg-sky-100 text-sky-800'
+                : 'bg-slate-200 text-slate-800';
         return `
           <tr>
             <td class="py-3 px-3.5 font-extrabold text-slate-900">
@@ -1737,14 +3025,11 @@
     }
 
     /* =========================================================================
-       AÇÕES OPERACIONAIS (GERENCIAL & ADM)
+       AÇÕES OPERACIONAIS DE TREINAMENTOS
     ========================================================================= */
     window.handleAddRegistro = async function(e) {
       e.preventDefault();
-      if (!canWriteData()) {
-        showToast('Perfil Somente Leitura não pode registrar treinamentos.', 'error');
-        return;
-      }
+      if (!canWriteTreinamentos()) return;
       const dataTermino = document.getElementById('reg-data').value;
       const treinamentoId = document.getElementById('reg-treinamento').value;
       const tempo = document.getElementById('reg-tempo').value.trim().toUpperCase();
@@ -1752,16 +3037,8 @@
       const itReferencia = document.getElementById('reg-it-referencia').value.trim().toUpperCase();
       const colaboradoresIds = Array.from(document.querySelectorAll('input[name="reg-colab-check"]:checked')).map(cb => cb.value);
 
-      if (!treinamentoId) {
-        showToast('Cadastre e selecione um treinamento primeiro.', 'warning');
-        return;
-      }
-      if (!material || !itReferencia) {
-        showToast('Preencha o Link do material de consulta e a IT Referência.', 'warning');
-        return;
-      }
-      if (colaboradoresIds.length === 0) {
-        showToast('Selecione pelo menos um colaborador.', 'warning');
+      if (!treinamentoId || !material || !itReferencia || colaboradoresIds.length === 0) {
+        showToast('Preencha todos os campos e marque ao menos um colaborador.', 'warning');
         return;
       }
 
@@ -1784,40 +3061,27 @@
     };
 
     window.deleteRegistro = function(regId) {
-      if (!isAdminUser()) {
-        showToast('Somente o ADM pode apagar registros.', 'error');
-        return;
-      }
-      openConfirmModal(
-        'Excluir Registro (Exclusivo ADM)',
-        'Deseja excluir este registro de treinamento?',
-        async () => {
-          appData.registros = appData.registros.filter(r => r.id !== regId);
-          await saveData();
-          refreshAllViews();
-          showToast('Registro excluído.', 'info');
-        }
-      );
+      if (!isAdminUser()) return;
+      openConfirmModal('Excluir Registro (ADM)', 'Deseja excluir este registro de treinamento?', async () => {
+        appData.registros = appData.registros.filter(r => r.id !== regId);
+        await saveData();
+        refreshAllViews();
+        showToast('Registro excluído.', 'info');
+      });
     };
 
     window.toggleMatrizCell = async function(treinamentoId, etapaId) {
-      if (!canWriteData()) {
-        showToast('Perfil Somente Leitura não pode alterar a matriz.', 'error');
-        return;
-      }
+      if (!canWriteTreinamentos()) return;
       const key = `${treinamentoId}_${etapaId}`;
-      if (appData.matriz[key]) {
-        delete appData.matriz[key];
-      } else {
-        appData.matriz[key] = true;
-      }
+      if (appData.matriz[key]) delete appData.matriz[key];
+      else appData.matriz[key] = true;
       await saveData();
       renderMatrizTable();
     };
 
     window.handleAddTreinamento = async function(e) {
       e.preventDefault();
-      if (!canWriteData()) return;
+      if (!canWriteTreinamentos()) return;
       const tipoId = document.getElementById('cad-treino-tipo').value;
       const refId = document.getElementById('cad-treino-ref').value;
       const descricao = document.getElementById('cad-treino-desc').value.trim().toUpperCase();
@@ -1829,14 +3093,9 @@
 
       const tipo = appData.tipos.find(t => t.id === tipoId);
       const ref = appData.referencias.find(r => r.id === refId);
-      if (!tipo || !ref) {
-        showToast('Cadastre e selecione um Tipo de Treinamento e uma Referência Macro.', 'warning');
-        return;
-      }
+      if (!tipo || !ref) return;
 
       const validadeDias = valRaw === 'NA' ? 'NA' : (parseInt(valRaw, 10) || 'NA');
-
-      // Sequência numérica baseada apenas na sigla do Tipo de Treinamento (ex.: IN-1, IN-2, CR-1...)
       const prefix = `${tipo.sigla}-`;
       let maxSeq = 0;
       appData.treinamentos.forEach(t => {
@@ -1872,33 +3131,25 @@
     };
 
     window.toggleObsoletoTreinamento = async function(id) {
-      if (!canWriteData()) return;
+      if (!canWriteTreinamentos()) return;
       const treino = appData.treinamentos.find(t => t.id === id);
       if (!treino) return;
       treino.obsoleto = !treino.obsoleto;
       await saveData();
       refreshAllViews();
-      showToast(`Status do treinamento ${treino.codigo} atualizado.`, 'info');
+      showToast(`Status de ${treino.codigo} atualizado.`, 'info');
     };
 
     window.handleAddColaborador = async function(e) {
       e.preventDefault();
-      if (!canWriteData()) return;
+      if (!canWriteTreinamentos()) return;
       const nome = document.getElementById('cad-colab-nome').value.trim().toUpperCase();
       const matricula = document.getElementById('cad-colab-matricula').value.trim().toUpperCase();
-
       if (appData.colaboradores.some(c => c.matricula === matricula)) {
         showToast(`Matrícula ${matricula} já cadastrada.`, 'error');
         return;
       }
-
-      appData.colaboradores.push({
-        id: 'c_' + Date.now(),
-        nome,
-        matricula,
-        ativo: true
-      });
-
+      appData.colaboradores.push({ id: 'c_' + Date.now(), nome, matricula, ativo: true });
       await saveData();
       e.target.reset();
       refreshAllViews();
@@ -1906,28 +3157,20 @@
     };
 
     window.toggleStatusColaborador = async function(id) {
-      if (!canWriteData()) return;
+      if (!canWriteTreinamentos()) return;
       const colab = appData.colaboradores.find(c => c.id === id);
       if (!colab) return;
       colab.ativo = !colab.ativo;
       await saveData();
       refreshAllViews();
-      showToast(`Status de ${colab.nome} atualizado.`, 'info');
     };
 
     window.handleAddEtapa = async function(e) {
       e.preventDefault();
-      if (!canWriteData()) return;
+      if (!canWriteTreinamentos()) return;
       const nome = document.getElementById('cad-etapa-nome').value.trim().toUpperCase();
       const setor = document.getElementById('cad-etapa-setor').value.trim().toUpperCase() || 'OPERAÇÃO';
-
-      appData.etapas.push({
-        id: 'et_' + Date.now(),
-        nome,
-        setor,
-        ativo: true
-      });
-
+      appData.etapas.push({ id: 'et_' + Date.now(), nome, setor, ativo: true });
       await saveData();
       e.target.reset();
       refreshAllViews();
@@ -1935,18 +3178,17 @@
     };
 
     window.toggleStatusEtapa = async function(id) {
-      if (!canWriteData()) return;
+      if (!canWriteTreinamentos()) return;
       const etapa = appData.etapas.find(e => e.id === id);
       if (!etapa) return;
       etapa.ativo = !etapa.ativo;
       await saveData();
       refreshAllViews();
-      showToast(`Status da etapa ${etapa.nome} atualizado.`, 'info');
     };
 
     window.handleAddTipo = async function(e) {
       e.preventDefault();
-      if (!canWriteData()) return;
+      if (!canWriteTreinamentos()) return;
       const nome = document.getElementById('cad-tipo-nome').value.trim().toUpperCase();
       const sigla = document.getElementById('cad-tipo-sigla').value.trim().toUpperCase();
       const obrigatorio = document.getElementById('cad-tipo-obrig').checked;
@@ -1963,7 +3205,7 @@
 
     window.handleAddReferencia = async function(e) {
       e.preventDefault();
-      if (!canWriteData()) return;
+      if (!canWriteTreinamentos()) return;
       const nome = document.getElementById('cad-ref-nome').value.trim().toUpperCase();
       if (!nome) return;
       appData.referencias.push({ id: 'r_' + Date.now(), nome });
@@ -1974,28 +3216,22 @@
     };
 
     /* =========================================================================
-       BACKUP & ZERAR BASE (EXCLUSIVO ADM)
+       BACKUP, RESTAURAÇÃO & CSV UNIFICADOS (EXCLUSIVO ADM)
     ========================================================================= */
     window.exportJSON = function() {
-      if (!isAdminUser()) {
-        showToast('Somente o ADM pode gerar backup JSON.', 'error');
-        return;
-      }
+      if (!isAdminUser()) return;
       const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `backup_treinamentos_AST_${getRelativeDateISO(0)}.json`;
+      a.download = `backup_portal_AST_${getRelativeDateISO(0)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Backup JSON exportado!', 'success');
+      showToast('Backup JSON completo exportado!', 'success');
     };
 
     window.importJSON = function(event) {
-      if (!isAdminUser()) {
-        showToast('Somente o ADM pode restaurar backup.', 'error');
-        return;
-      }
+      if (!isAdminUser()) return;
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -2003,14 +3239,11 @@
         try {
           const parsed = JSON.parse(e.target.result);
           const payload = parsed && parsed.data ? parsed.data : parsed;
-          if (!Array.isArray(payload.treinamentos) || !Array.isArray(payload.colaboradores) || !Array.isArray(payload.registros)) {
-            throw new Error('Estrutura inválida');
-          }
           appData = await ensureDefaultAdminAccount(normalizeDataStructure(payload));
           await saveData();
           refreshAllViews();
           showToast('Backup restaurado com sucesso!', 'success');
-        } catch (err) {
+        } catch (_) {
           showToast('Arquivo JSON inválido.', 'error');
         }
       };
@@ -2019,71 +3252,69 @@
     };
 
     window.exportCSV = function() {
-      if (!isAdminUser()) {
-        showToast('Somente o ADM pode exportar CSV.', 'error');
-        return;
-      }
-      const rows = [['DATA_TERMINO', 'CODIGO', 'TREINAMENTO', 'COMPLEMENTO', 'IT_REFERENCIA', 'LINK_MATERIAL', 'TEMPO', 'COLABORADORES']];
-      appData.registros.forEach(reg => {
-        const treino = appData.treinamentos.find(t => t.id === reg.treinamentoId);
-        const nomes = (reg.colaboradoresIds || [])
-          .map(cid => {
+      if (!isAdminUser()) return;
+      let rows = [];
+      let filename = '';
+
+      if (activeModule === 'ocorrencias') {
+        rows = [['PROTOCOLO', 'DATA', 'CLIENTE', 'SETOR', 'MODELO', 'TIPO_OCORRENCIA', 'QTD', 'OS', 'SERIE', 'DESCRICAO', 'CAUSA_RAIZ', 'PARECER_ENGENHARIA', 'PLANO_ACAO', 'RESPONSAVEL_ACAO', 'PRAZO', 'STATUS']];
+        appData.ocorrencias.forEach(o => {
+          rows.push([
+            o.protocolo, o.data, o.cliente, o.setor, o.modelo, o.tipo, o.quantidade,
+            o.os || '', o.serie || '', o.descricao, o.causaRaiz || '', o.parecerEngenharia || '',
+            o.planoAcao || '', o.responsavelAcao || '', o.prazoAcao || '', o.status
+          ]);
+        });
+        filename = `ocorrencias_AST_rev2_${getRelativeDateISO(0)}.csv`;
+      } else {
+        rows = [['DATA_TERMINO', 'CODIGO', 'TREINAMENTO', 'COMPLEMENTO', 'IT_REFERENCIA', 'LINK_MATERIAL', 'TEMPO', 'COLABORADORES']];
+        appData.registros.forEach(reg => {
+          const treino = appData.treinamentos.find(t => t.id === reg.treinamentoId);
+          const nomes = (reg.colaboradoresIds || []).map(cid => {
             const c = appData.colaboradores.find(col => col.id === cid);
             return c ? `${c.nome} (${c.matricula})` : cid;
-          })
-          .join(' | ');
-        rows.push([
-          reg.dataTermino || '',
-          treino ? treino.codigo : '',
-          treino ? treino.descricao : '',
-          treino ? (treino.complemento || '') : '',
-          reg.itReferencia || (treino ? treino.documento : ''),
-          reg.material || (treino ? treino.linkMaterial : ''),
-          reg.tempo || '',
-          nomes
-        ]);
-      });
+          }).join(' | ');
+          rows.push([
+            reg.dataTermino || '', treino ? treino.codigo : '', treino ? treino.descricao : '',
+            treino ? (treino.complemento || '') : '', reg.itReferencia || '', reg.material || '', reg.tempo || '', nomes
+          ]);
+        });
+        filename = `treinamentos_AST_rev6_${getRelativeDateISO(0)}.csv`;
+      }
+
       const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
       const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `registros_treinamentos_${getRelativeDateISO(0)}.csv`;
+      a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
       showToast('CSV exportado!', 'success');
     };
 
     window.confirmWipeToZero = function() {
-      if (!isAdminUser()) {
-        showToast('Somente o ADM pode zerar a base de dados.', 'error');
-        return;
-      }
+      if (!isAdminUser()) return;
       openConfirmModal(
-        'Zerar Base (Exclusivo ADM)',
-        'Os treinamentos, matriz, colaboradores e registros serão apagados, mantendo os cadastros base (Tipos, Referências Macro, Etapas) e usuários. Continuar?',
+        'Reiniciar Base Padrão (ADM)',
+        'Os dados operacionais de ambos os módulos serão reiniciados para o padrão inicial, mantendo os usuários cadastrados. Continuar?',
         async () => {
           const preservedUsers = [...appData.users];
           appData = getZeroedData();
           appData.users = preservedUsers;
           await saveData();
           refreshAllViews();
-          showToast('Base reiniciada com cadastros padrão!', 'info');
+          showToast('Base reiniciada com sucesso!', 'info');
         }
       );
     };
 
     /* =========================================================================
-       HELPERS & RENDERIZADORES DE TELAS
+       RENDERIZADORES DO MÓDULO TREINAMENTOS
     ========================================================================= */
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
-      const colors = {
-        success: 'bg-emerald-800',
-        error: 'bg-rose-800',
-        warning: 'bg-amber-800',
-        info: 'bg-slate-900'
-      };
+      const colors = { success: 'bg-emerald-800', error: 'bg-rose-800', warning: 'bg-amber-800', info: 'bg-slate-900' };
       const el = document.createElement('div');
       el.className = `px-4 py-3 rounded-xl text-white text-xs font-semibold shadow-lg flex items-center gap-2 ${colors[type] || colors.info}`;
       el.innerHTML = `<i class="fa-solid fa-circle-info"></i><span>${escapeHTML(message)}</span>`;
@@ -2097,15 +3328,8 @@
       document.getElementById('confirm-message').textContent = message;
       const okBtn = document.getElementById('confirm-ok-btn');
       const cancelBtn = document.getElementById('confirm-cancel-btn');
-      const close = () => {
-        modal.classList.add('hidden');
-        okBtn.onclick = null;
-        cancelBtn.onclick = null;
-      };
-      okBtn.onclick = () => {
-        close();
-        if (typeof onConfirm === 'function') onConfirm();
-      };
+      const close = () => { modal.classList.add('hidden'); okBtn.onclick = null; cancelBtn.onclick = null; };
+      okBtn.onclick = () => { close(); if (typeof onConfirm === 'function') onConfirm(); };
       cancelBtn.onclick = close;
       modal.classList.remove('hidden');
     }
@@ -2118,13 +3342,9 @@
 
       if (regs.length === 0) return { status: 'SEM_REGISTRO', label: 'Pendente', vencimentoISO: null };
       const latest = regs[0];
-      if (treinamento.validadeDias === 'NA') {
-        return { status: 'VALIDO_NA', label: 'Válido (NA)', vencimentoISO: null };
-      }
+      if (treinamento.validadeDias === 'NA') return { status: 'VALIDO_NA', label: 'Válido (NA)', vencimentoISO: null };
       const dias = Number(treinamento.validadeDias);
-      if (!Number.isFinite(dias) || dias <= 0) {
-        return { status: 'VALIDO_NA', label: 'Válido (NA)', vencimentoISO: null };
-      }
+      if (!Number.isFinite(dias) || dias <= 0) return { status: 'VALIDO_NA', label: 'Válido (NA)', vencimentoISO: null };
       const start = new Date(latest.dataTermino + 'T00:00:00');
       const expiry = new Date(start);
       expiry.setDate(expiry.getDate() + dias);
@@ -2160,8 +3380,7 @@
       document.getElementById('kpi-treinos-total').textContent = appData.treinamentos.length;
       document.getElementById('kpi-treinos-sub').textContent = `${obrigatorios} obrigatórios • ${obsoletos} obsoletos`;
 
-      let totalReqs = 0;
-      let metReqs = 0;
+      let totalReqs = 0, metReqs = 0;
       const alerts = [];
 
       ativos.forEach(colab => {
@@ -2205,52 +3424,33 @@
 
       const postosEl = document.getElementById('overview-postos-list');
       const etapasAtivas = appData.etapas.filter(e => e.ativo);
-      postosEl.innerHTML = etapasAtivas.length
-        ? etapasAtivas.map(etapa => {
-            const reqs = getRequiredTrainingsForEtapa(etapa.id);
-            if (reqs.length === 0) {
-              return `
-                <div>
-                  <div class="flex justify-between text-xs font-bold mb-1">
-                    <span class="text-slate-800">${escapeHTML(etapa.nome)}</span>
-                    <span class="text-slate-400">Sem requisitos na matriz</span>
-                  </div>
-                  <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden"></div>
-                </div>`;
-            }
-            const aptos = ativos.filter(c => reqs.every(t => isStatusQualified(evaluateQualificationStatus(c.id, t).status))).length;
-            const pPct = ativos.length > 0 ? Math.round((aptos / ativos.length) * 100) : 0;
-            const barColor = pPct >= 80 ? 'bg-emerald-600' : pPct >= 50 ? 'bg-amber-500' : 'bg-rose-600';
-            return `
-              <div>
-                <div class="flex justify-between text-xs font-bold mb-1">
-                  <span class="text-slate-800">${escapeHTML(etapa.nome)}</span>
-                  <span class="text-slate-500">${aptos}/${ativos.length} aptos (${pPct}%)</span>
-                </div>
-                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                  <div class="h-full rounded-full ${barColor}" style="width:${pPct}%;"></div>
-                </div>
-              </div>`;
-          }).join('')
-        : `<p class="text-xs text-slate-500 text-center py-6">Nenhuma etapa cadastrada ainda.</p>`;
+      postosEl.innerHTML = etapasAtivas.map(etapa => {
+        const reqs = getRequiredTrainingsForEtapa(etapa.id);
+        if (reqs.length === 0) {
+          return `<div><div class="flex justify-between text-xs font-bold mb-1"><span class="text-slate-800">${escapeHTML(etapa.nome)}</span><span class="text-slate-400">Sem requisitos</span></div><div class="w-full h-2 bg-slate-200 rounded-full"></div></div>`;
+        }
+        const aptos = ativos.filter(c => reqs.every(t => isStatusQualified(evaluateQualificationStatus(c.id, t).status))).length;
+        const pPct = ativos.length > 0 ? Math.round((aptos / ativos.length) * 100) : 0;
+        const barColor = pPct >= 80 ? 'bg-emerald-600' : pPct >= 50 ? 'bg-amber-500' : 'bg-rose-600';
+        return `<div><div class="flex justify-between text-xs font-bold mb-1"><span class="text-slate-800">${escapeHTML(etapa.nome)}</span><span class="text-slate-500">${aptos}/${ativos.length} aptos (${pPct}%)</span></div><div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full rounded-full ${barColor}" style="width:${pPct}%;"></div></div></div>`;
+      }).join('');
 
       const recentBody = document.getElementById('overview-recent-records');
       recentBody.innerHTML = appData.registros.length
         ? [...appData.registros].sort((a, b) => new Date(b.dataTermino) - new Date(a.dataTermino)).slice(0, 8).map(reg => {
             const tr = appData.treinamentos.find(t => t.id === reg.treinamentoId);
-            const itRef = reg.itReferencia || (tr ? tr.documento : '-') || '-';
             return `
               <tr>
                 <td class="py-3 px-3.5 text-slate-700">${reg.dataTermino || '-'}</td>
                 <td class="py-3 px-3.5 font-bold text-blue-600">${tr ? escapeHTML(tr.codigo) : '-'}</td>
                 <td class="py-3 px-3.5 text-slate-800">${tr ? escapeHTML(tr.descricao) : 'Removido'}</td>
-                <td class="py-3 px-3.5 text-slate-600">${escapeHTML(itRef)}</td>
+                <td class="py-3 px-3.5 text-slate-600">${escapeHTML(reg.itReferencia || '-')}</td>
                 <td class="py-3 px-3.5 text-slate-600">${escapeHTML(reg.tempo || '-')}</td>
                 <td class="py-3 px-3.5 text-slate-600">${(reg.colaboradoresIds || []).length} colaborador(es)</td>
                 <td class="py-3 px-3.5 text-right"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">✓ REGISTRADO</span></td>
               </tr>`;
           }).join('')
-        : `<tr><td colspan="7" class="text-center text-slate-500 py-6">Nenhum registro lançado. Base pronta para iniciar.</td></tr>`;
+        : `<tr><td colspan="7" class="text-center text-slate-500 py-6">Nenhum registro lançado.</td></tr>`;
     }
 
     window.renderAptidaoPorEtapa = function() {
@@ -2260,36 +3460,23 @@
       const prev = select.value;
       const etapas = appData.etapas.filter(e => e.ativo);
 
-      select.innerHTML = etapas.length
-        ? etapas.map(e => `<option value="${e.id}">${escapeHTML(e.nome)} (${escapeHTML(e.setor)})</option>`).join('')
-        : `<option value="">Nenhuma etapa cadastrada</option>`;
+      select.innerHTML = etapas.map(e => `<option value="${e.id}">${escapeHTML(e.nome)} (${escapeHTML(e.setor)})</option>`).join('');
       if (prev && etapas.some(e => e.id === prev)) select.value = prev;
 
       const etapaId = select.value;
-      if (!etapaId) {
-        reqList.innerHTML = `<p class="text-xs text-slate-500">Nenhuma etapa cadastrada.</p>`;
-        tbody.innerHTML = `<tr><td colspan="4" class="text-center text-slate-500 py-5">Nenhuma etapa selecionada.</td></tr>`;
-        return;
-      }
-
       const reqs = getRequiredTrainingsForEtapa(etapaId);
       reqList.innerHTML = reqs.length
         ? reqs.map(t => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"><strong>${escapeHTML(t.codigo)}</strong> - ${escapeHTML(t.descricao)}</div>`).join('')
         : `<p class="text-xs text-amber-700 font-semibold">Nenhum treinamento marcado com X na matriz para esta etapa.</p>`;
 
       const ativos = appData.colaboradores.filter(c => c.ativo);
-      if (!ativos.length) {
-        tbody.innerHTML = `<tr><td colspan="4" class="text-center text-slate-500 py-5">Nenhum colaborador ativo cadastrado.</td></tr>`;
-        return;
-      }
-
       if (reqs.length === 0) {
         tbody.innerHTML = ativos.map(colab => `
           <tr>
             <td class="py-3 px-3.5 font-bold text-slate-900">${escapeHTML(colab.nome)}</td>
             <td class="py-3 px-3.5 text-slate-600">${escapeHTML(colab.matricula)}</td>
             <td class="py-3 px-3.5"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700">SEM REQUISITO (X)</span></td>
-            <td class="py-3 px-3.5 text-xs text-slate-500">Marque os treinamentos obrigatórios na Matriz Trein. × Etapa</td>
+            <td class="py-3 px-3.5 text-xs text-slate-500">Marque na Matriz Trein. × Etapa</td>
           </tr>`).join('');
         return;
       }
@@ -2303,7 +3490,7 @@
             <td class="py-3 px-3.5 font-bold text-slate-900">${escapeHTML(colab.nome)}</td>
             <td class="py-3 px-3.5 text-slate-600">${escapeHTML(colab.matricula)}</td>
             <td class="py-3 px-3.5"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${ok ? '✓ LIBERADO' : '✕ NÃO LIBERADO'}</span></td>
-            <td class="py-3 px-3.5 text-xs text-slate-600">${ok ? 'Todos os requisitos obrigatórios concluídos' : 'Pendente: ' + escapeHTML(pend.join(', '))}</td>
+            <td class="py-3 px-3.5 text-xs text-slate-600">${ok ? 'Todos os requisitos concluídos' : 'Pendente: ' + escapeHTML(pend.join(', '))}</td>
           </tr>`;
       }).join('');
     };
@@ -2315,60 +3502,46 @@
       const tbody = document.getElementById('colab-historico-tbody');
       const prev = select.value;
 
-      select.innerHTML = appData.colaboradores.length
-        ? appData.colaboradores.map(c => `<option value="${c.id}">${escapeHTML(c.nome)} — Mat. ${escapeHTML(c.matricula)}</option>`).join('')
-        : `<option value="">Nenhum colaborador cadastrado</option>`;
+      select.innerHTML = appData.colaboradores.map(c => `<option value="${c.id}">${escapeHTML(c.nome)} — Mat. ${escapeHTML(c.matricula)}</option>`).join('');
       if (prev && appData.colaboradores.some(c => c.id === prev)) select.value = prev;
 
       const colab = appData.colaboradores.find(c => c.id === select.value);
-      if (!colab) {
-        card.innerHTML = `<p class="text-xs text-slate-500">Nenhum colaborador cadastrado.</p>`;
-        postos.innerHTML = `<p class="text-xs text-slate-500">Sem dados.</p>`;
-        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-slate-500 py-5">Nenhum registro.</td></tr>`;
-        return;
-      }
+      if (!colab) return;
 
       const regs = appData.registros.filter(r => (r.colaboradoresIds || []).includes(colab.id));
-      const trainedTrainingIds = new Set(regs.map(r => r.treinamentoId));
+      const trainedIds = new Set(regs.map(r => r.treinamentoId));
       card.innerHTML = `<div class="font-extrabold text-base text-slate-900">${escapeHTML(colab.nome)}</div><div class="text-xs text-slate-500 mt-1">Matrícula: ${escapeHTML(colab.matricula)} • ${colab.ativo ? 'ATIVO' : 'INATIVO'} • ${regs.length} registro(s)</div>`;
 
-      const etapas = appData.etapas.filter(e => e.ativo);
-      const relatedEtapas = etapas.filter(e => {
+      const relatedEtapas = appData.etapas.filter(e => e.ativo).filter(e => {
         const reqs = getRequiredTrainingsForEtapa(e.id);
-        return reqs.length > 0 && reqs.some(t => trainedTrainingIds.has(t.id));
+        return reqs.length > 0 && reqs.some(t => trainedIds.has(t.id));
       });
 
-      if (regs.length === 0) {
-        postos.innerHTML = `<p class="text-xs text-slate-500">Nenhum treinamento registrado para este colaborador.</p>`;
-      } else if (relatedEtapas.length === 0) {
-        postos.innerHTML = `<p class="text-xs text-slate-500">Nenhum posto na matriz associado aos treinamentos deste colaborador.</p>`;
-      } else {
-        postos.innerHTML = relatedEtapas.map(e => {
-          const reqs = getRequiredTrainingsForEtapa(e.id);
-          const apto = reqs.every(t => isStatusQualified(evaluateQualificationStatus(colab.id, t).status));
-          return `<div class="flex justify-between text-xs p-2.5 rounded-xl bg-slate-50 border border-slate-100"><span class="font-semibold text-slate-700">${escapeHTML(e.nome)}</span><strong class="${apto ? 'text-emerald-700' : 'text-amber-700'}">${apto ? '✓ APTO' : 'PENDENTE'}</strong></div>`;
-        }).join('');
-      }
+      postos.innerHTML = relatedEtapas.length
+        ? relatedEtapas.map(e => {
+            const reqs = getRequiredTrainingsForEtapa(e.id);
+            const apto = reqs.every(t => isStatusQualified(evaluateQualificationStatus(colab.id, t).status));
+            return `<div class="flex justify-between text-xs p-2.5 rounded-xl bg-slate-50 border border-slate-100"><span class="font-semibold text-slate-700">${escapeHTML(e.nome)}</span><strong class="${apto ? 'text-emerald-700' : 'text-amber-700'}">${apto ? '✓ APTO' : 'PENDENTE'}</strong></div>`;
+          }).join('')
+        : `<p class="text-xs text-slate-500">Nenhum posto associado ainda.</p>`;
 
       tbody.innerHTML = regs.length
         ? regs.map(reg => {
             const tr = appData.treinamentos.find(t => t.id === reg.treinamentoId);
             const ev = tr ? evaluateQualificationStatus(colab.id, tr) : { label: '-', vencimentoISO: '-' };
-            const itRef = reg.itReferencia || (tr ? tr.documento : '-') || '-';
-            const matLink = reg.material || (tr ? tr.linkMaterial : '') || '';
             return `
               <tr>
                 <td class="py-3 px-3.5 text-slate-700">${reg.dataTermino}</td>
                 <td class="py-3 px-3.5 font-bold text-blue-600">${tr ? escapeHTML(tr.codigo) : '-'}</td>
                 <td class="py-3 px-3.5 text-slate-800">${tr ? escapeHTML(tr.descricao) : 'Removido'}</td>
-                <td class="py-3 px-3.5 text-slate-600">${escapeHTML(itRef)}</td>
-                <td class="py-3 px-3.5 text-xs">${renderMaterialLink(matLink)}</td>
+                <td class="py-3 px-3.5 text-slate-600">${escapeHTML(reg.itReferencia || '-')}</td>
+                <td class="py-3 px-3.5 text-xs">${renderMaterialLink(reg.material)}</td>
                 <td class="py-3 px-3.5 text-slate-600">${escapeHTML(reg.tempo)}</td>
                 <td class="py-3 px-3.5 text-slate-600">${ev.vencimentoISO || 'NA'}</td>
                 <td class="py-3 px-3.5"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">${ev.label}</span></td>
               </tr>`;
           }).join('')
-        : `<tr><td colspan="8" class="text-center text-slate-500 py-5">Nenhum treinamento registrado para este colaborador.</td></tr>`;
+        : `<tr><td colspan="8" class="text-center text-slate-500 py-5">Nenhum treinamento registrado.</td></tr>`;
     };
 
     function renderRegistroView() {
@@ -2378,14 +3551,10 @@
       const adm = isAdminUser();
 
       const treinos = appData.treinamentos.filter(t => !t.obsoleto);
-      sel.innerHTML = treinos.length
-        ? treinos.map(t => `<option value="${t.id}">${escapeHTML(t.codigo)} — ${escapeHTML(t.descricao)}</option>`).join('')
-        : `<option value="">Cadastre um treinamento primeiro</option>`;
+      sel.innerHTML = treinos.map(t => `<option value="${t.id}">${escapeHTML(t.codigo)} — ${escapeHTML(t.descricao)}</option>`).join('');
 
       const ativos = appData.colaboradores.filter(c => c.ativo);
-      chk.innerHTML = ativos.length
-        ? ativos.map(c => `<label class="flex items-center gap-2 text-xs p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer"><input type="checkbox" name="reg-colab-check" value="${c.id}" class="rounded border-slate-300" /> ${escapeHTML(c.nome)} (${escapeHTML(c.matricula)})</label>`).join('')
-        : `<p class="text-xs text-slate-500">Nenhum colaborador ativo cadastrado.</p>`;
+      chk.innerHTML = ativos.map(c => `<label class="flex items-center gap-2 text-xs p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer"><input type="checkbox" name="reg-colab-check" value="${c.id}" class="rounded border-slate-300" /> ${escapeHTML(c.nome)} (${escapeHTML(c.matricula)})</label>`).join('');
 
       tbody.innerHTML = appData.registros.length
         ? [...appData.registros].reverse().map(reg => {
@@ -2394,15 +3563,13 @@
               const c = appData.colaboradores.find(x => x.id === id);
               return c ? c.nome : id;
             }).join(', ');
-            const itRef = reg.itReferencia || (tr ? tr.documento : '-') || '-';
-            const matLink = reg.material || (tr ? tr.linkMaterial : '') || '';
             return `
               <tr>
                 <td class="py-3 px-3.5 text-slate-700">${reg.dataTermino}</td>
                 <td class="py-3 px-3.5 font-bold text-blue-600">${tr ? escapeHTML(tr.codigo) : '-'}</td>
                 <td class="py-3 px-3.5 text-slate-800">${tr ? escapeHTML(tr.descricao) : 'Removido'}</td>
-                <td class="py-3 px-3.5 text-slate-600">${escapeHTML(itRef)}</td>
-                <td class="py-3 px-3.5 text-xs">${renderMaterialLink(matLink)}</td>
+                <td class="py-3 px-3.5 text-slate-600">${escapeHTML(reg.itReferencia || '-')}</td>
+                <td class="py-3 px-3.5 text-xs">${renderMaterialLink(reg.material)}</td>
                 <td class="py-3 px-3.5 text-slate-600">${escapeHTML(reg.tempo)}</td>
                 <td class="py-3 px-3.5 text-slate-700">${escapeHTML(nomes)}</td>
                 ${adm ? `<td class="py-3 px-3.5 text-right"><button type="button" onclick="deleteRegistro('${reg.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">Excluir</button></td>` : ''}
@@ -2420,11 +3587,6 @@
       thead.innerHTML = `<th class="py-3 px-3.5 sticky left-0 z-10 bg-slate-50 min-w-[260px] border-r border-slate-200">Treinamento</th>` +
         etapas.map(e => `<th class="py-3 px-2.5 text-center whitespace-normal leading-tight">${escapeHTML(e.nome)}</th>`).join('');
 
-      if (!treinos.length || !etapas.length) {
-        tbody.innerHTML = `<tr><td colspan="${Math.max(2, etapas.length + 1)}" class="text-center text-slate-500 py-5">Cadastre treinamentos e etapas em Pré-Cadastro Mestre para usar a Matriz.</td></tr>`;
-        return;
-      }
-
       tbody.innerHTML = treinos.map(t => `
         <tr class="hover:bg-slate-50/80">
           <td class="py-3 px-3.5 text-slate-800 sticky left-0 z-10 bg-white border-r border-slate-200"><strong>${escapeHTML(t.codigo)}</strong> — ${escapeHTML(t.descricao)}</td>
@@ -2438,82 +3600,65 @@
     function renderPreCadastro() {
       const adm = isAdminUser();
 
-      // Tipo de treinamento exibindo SOMENTE o nome (sem mostrar a sigla no dropdown)
-      document.getElementById('cad-treino-tipo').innerHTML = appData.tipos.length
-        ? appData.tipos.map(t => `<option value="${t.id}">${escapeHTML(t.nome)}</option>`).join('')
-        : `<option value="">Cadastre um Tipo abaixo primeiro</option>`;
+      document.getElementById('cad-treino-tipo').innerHTML = appData.tipos.map(t => `<option value="${t.id}">${escapeHTML(t.nome)}</option>`).join('');
+      document.getElementById('cad-treino-ref').innerHTML = appData.referencias.map(r => `<option value="${r.id}">${escapeHTML(r.nome)}</option>`).join('');
 
-      // Referência macro exibindo somente o nome
-      document.getElementById('cad-treino-ref').innerHTML = appData.referencias.length
-        ? appData.referencias.map(r => `<option value="${r.id}">${escapeHTML(r.nome)}</option>`).join('')
-        : `<option value="">Cadastre uma Referência abaixo primeiro</option>`;
+      document.getElementById('cad-treinos-tbody').innerHTML = appData.treinamentos.map(t => {
+        const refObj = appData.referencias.find(r => r.id === t.refId);
+        return `
+          <tr>
+            <td class="py-3 px-3.5 font-bold text-blue-600">${escapeHTML(t.codigo)}</td>
+            <td class="py-3 px-3.5 text-slate-800">${escapeHTML(t.descricao)}</td>
+            <td class="py-3 px-3.5 text-slate-600">${escapeHTML(t.complemento || '-')}</td>
+            <td class="py-3 px-3.5 text-slate-600">${refObj ? escapeHTML(refObj.nome) : '-'}</td>
+            <td class="py-3 px-3.5 text-slate-600">${escapeHTML(t.documento || '-')}</td>
+            <td class="py-3 px-3.5 text-xs">${renderMaterialLink(t.linkMaterial)}</td>
+            <td class="py-3 px-3.5 text-slate-600">${t.validadeDias === 'NA' ? 'NA' : t.validadeDias + ' dias'}</td>
+            <td class="py-3 px-3.5 text-slate-600">${escapeHTML(t.setor || '-')}</td>
+            <td class="py-3 px-3.5"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${t.obsoleto ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">${t.obsoleto ? 'OBSOLETO' : 'ATIVO'}</span></td>
+            <td class="py-3 px-3.5 text-right whitespace-nowrap space-x-1">
+              <button type="button" onclick="toggleObsoletoTreinamento('${t.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-800 hover:bg-slate-200 transition">${t.obsoleto ? 'Reativar' : 'Obsoleto'}</button>
+              ${adm ? `<button type="button" onclick="openEditModal('treinamento', '${t.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition">Editar</button>` : ''}
+              ${adm ? `<button type="button" onclick="deleteTreinamento('${t.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">Excluir</button>` : ''}
+            </td>
+          </tr>`;
+      }).join('');
 
-      document.getElementById('cad-treinos-tbody').innerHTML = appData.treinamentos.length
-        ? appData.treinamentos.map(t => {
-            const refObj = appData.referencias.find(r => r.id === t.refId);
-            return `
-              <tr>
-                <td class="py-3 px-3.5 font-bold text-blue-600">${escapeHTML(t.codigo)}</td>
-                <td class="py-3 px-3.5 text-slate-800">${escapeHTML(t.descricao)}</td>
-                <td class="py-3 px-3.5 text-slate-600">${escapeHTML(t.complemento || '-')}</td>
-                <td class="py-3 px-3.5 text-slate-600">${refObj ? escapeHTML(refObj.nome) : '-'}</td>
-                <td class="py-3 px-3.5 text-slate-600">${escapeHTML(t.documento || '-')}</td>
-                <td class="py-3 px-3.5 text-xs">${renderMaterialLink(t.linkMaterial)}</td>
-                <td class="py-3 px-3.5 text-slate-600">${t.validadeDias === 'NA' ? 'NA' : t.validadeDias + ' dias'}</td>
-                <td class="py-3 px-3.5 text-slate-600">${escapeHTML(t.setor || '-')}</td>
-                <td class="py-3 px-3.5"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${t.obsoleto ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">${t.obsoleto ? 'OBSOLETO' : 'ATIVO'}</span></td>
-                <td class="py-3 px-3.5 text-right whitespace-nowrap space-x-1">
-                  <button type="button" onclick="toggleObsoletoTreinamento('${t.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-800 hover:bg-slate-200 transition">${t.obsoleto ? 'Reativar' : 'Obsoleto'}</button>
-                  ${adm ? `<button type="button" onclick="openEditModal('treinamento', '${t.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition">Editar</button>` : ''}
-                  ${adm ? `<button type="button" onclick="deleteTreinamento('${t.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">Excluir</button>` : ''}
-                </td>
-              </tr>`;
-          }).join('')
-        : `<tr><td colspan="10" class="text-center text-slate-500 py-5">Nenhum treinamento cadastrado.</td></tr>`;
+      document.getElementById('cad-colabs-tbody').innerHTML = appData.colaboradores.map(c => `
+        <tr>
+          <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHTML(c.nome)}</td>
+          <td class="py-2.5 px-3 text-slate-600">${escapeHTML(c.matricula)}</td>
+          <td class="py-2.5 px-3"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${c.ativo ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">${c.ativo ? 'ATIVO' : 'INATIVO'}</span></td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
+            <button type="button" onclick="toggleStatusColaborador('${c.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-800 hover:bg-slate-200 transition">${c.ativo ? 'Inativar' : 'Ativar'}</button>
+            ${adm ? `<button type="button" onclick="openEditModal('colaborador', '${c.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition">Editar</button>` : ''}
+            ${adm ? `<button type="button" onclick="deleteColaborador('${c.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">Excluir</button>` : ''}
+          </td>
+        </tr>`).join('');
 
-      document.getElementById('cad-colabs-tbody').innerHTML = appData.colaboradores.length
-        ? appData.colaboradores.map(c => `
-            <tr>
-              <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHTML(c.nome)}</td>
-              <td class="py-2.5 px-3 text-slate-600">${escapeHTML(c.matricula)}</td>
-              <td class="py-2.5 px-3"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${c.ativo ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">${c.ativo ? 'ATIVO' : 'INATIVO'}</span></td>
-              <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
-                <button type="button" onclick="toggleStatusColaborador('${c.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-800 hover:bg-slate-200 transition">${c.ativo ? 'Inativar' : 'Ativar'}</button>
-                ${adm ? `<button type="button" onclick="openEditModal('colaborador', '${c.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition">Editar</button>` : ''}
-                ${adm ? `<button type="button" onclick="deleteColaborador('${c.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">Excluir</button>` : ''}
-              </td>
-            </tr>`).join('')
-        : `<tr><td colspan="4" class="text-center text-slate-500 py-5">Nenhum colaborador cadastrado.</td></tr>`;
+      document.getElementById('cad-etapas-tbody').innerHTML = appData.etapas.map(e => `
+        <tr>
+          <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHTML(e.nome)}</td>
+          <td class="py-2.5 px-3 text-slate-600">${escapeHTML(e.setor)}</td>
+          <td class="py-2.5 px-3"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${e.ativo ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">${e.ativo ? 'ATIVA' : 'INATIVA'}</span></td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
+            <button type="button" onclick="toggleStatusEtapa('${e.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-800 hover:bg-slate-200 transition">${e.ativo ? 'Desativar' : 'Ativar'}</button>
+            ${adm ? `<button type="button" onclick="openEditModal('etapa', '${e.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition">Editar</button>` : ''}
+            ${adm ? `<button type="button" onclick="deleteEtapa('${e.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">Excluir</button>` : ''}
+          </td>
+        </tr>`).join('');
 
-      document.getElementById('cad-etapas-tbody').innerHTML = appData.etapas.length
-        ? appData.etapas.map(e => `
-            <tr>
-              <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHTML(e.nome)}</td>
-              <td class="py-2.5 px-3 text-slate-600">${escapeHTML(e.setor)}</td>
-              <td class="py-2.5 px-3"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${e.ativo ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">${e.ativo ? 'ATIVA' : 'INATIVA'}</span></td>
-              <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
-                <button type="button" onclick="toggleStatusEtapa('${e.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-800 hover:bg-slate-200 transition">${e.ativo ? 'Desativar' : 'Ativar'}</button>
-                ${adm ? `<button type="button" onclick="openEditModal('etapa', '${e.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition">Editar</button>` : ''}
-                ${adm ? `<button type="button" onclick="deleteEtapa('${e.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">Excluir</button>` : ''}
-              </td>
-            </tr>`).join('')
-        : `<tr><td colspan="4" class="text-center text-slate-500 py-5">Nenhuma etapa cadastrada.</td></tr>`;
+      document.getElementById('cad-tipos-list').innerHTML = appData.tipos.map(t => `
+        <div class="flex items-center justify-between gap-2 text-xs px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">
+          <div><strong>${escapeHTML(t.sigla)}</strong> — ${escapeHTML(t.nome)} ${t.obrigatorio ? '<span class="text-blue-600 font-semibold">(Obrigatório)</span>' : ''}</div>
+          ${adm ? `<div class="space-x-1 shrink-0"><button type="button" onclick="openEditModal('tipo', '${t.id}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-blue-50 text-blue-700 hover:bg-blue-100">Editar</button><button type="button" onclick="deleteTipo('${t.id}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-700 hover:bg-rose-100">Excluir</button></div>` : ''}
+        </div>`).join('');
 
-      document.getElementById('cad-tipos-list').innerHTML = appData.tipos.length
-        ? appData.tipos.map(t => `
-            <div class="flex items-center justify-between gap-2 text-xs px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">
-              <div><strong>${escapeHTML(t.sigla)}</strong> — ${escapeHTML(t.nome)} ${t.obrigatorio ? '<span class="text-blue-600 font-semibold">(Obrigatório)</span>' : ''}</div>
-              ${adm ? `<div class="space-x-1 shrink-0"><button type="button" onclick="openEditModal('tipo', '${t.id}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-blue-50 text-blue-700 hover:bg-blue-100">Editar</button><button type="button" onclick="deleteTipo('${t.id}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-700 hover:bg-rose-100">Excluir</button></div>` : ''}
-            </div>`).join('')
-        : `<p class="text-xs text-slate-500 py-2">Nenhum tipo de treinamento cadastrado.</p>`;
-
-      document.getElementById('cad-refs-list').innerHTML = appData.referencias.length
-        ? appData.referencias.map(r => `
-            <div class="flex items-center justify-between gap-2 text-xs px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">
-              <div><strong>${escapeHTML(r.nome)}</strong></div>
-              ${adm ? `<div class="space-x-1 shrink-0"><button type="button" onclick="openEditModal('referencia', '${r.id}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-blue-50 text-blue-700 hover:bg-blue-100">Editar</button><button type="button" onclick="deleteReferencia('${r.id}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-700 hover:bg-rose-100">Excluir</button></div>` : ''}
-            </div>`).join('')
-        : `<p class="text-xs text-slate-500 py-2">Nenhuma referência macro cadastrada.</p>`;
+      document.getElementById('cad-refs-list').innerHTML = appData.referencias.map(r => `
+        <div class="flex items-center justify-between gap-2 text-xs px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">
+          <div><strong>${escapeHTML(r.nome)}</strong></div>
+          ${adm ? `<div class="space-x-1 shrink-0"><button type="button" onclick="openEditModal('referencia', '${r.id}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-blue-50 text-blue-700 hover:bg-blue-100">Editar</button><button type="button" onclick="deleteReferencia('${r.id}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-700 hover:bg-rose-100">Excluir</button></div>` : ''}
+        </div>`).join('');
     }
 
     function refreshAllViews() {
@@ -2523,16 +3668,20 @@
       renderRegistroView();
       renderMatrizTable();
       renderPreCadastro();
+      renderOcorrenciasViews();
       renderUsuariosView();
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
-      // Converte automaticamente para MAIÚSCULAS tudo o que for digitado em campos de texto (exceto senhas e links)
-      const linkFieldIds = new Set(['reg-material', 'cad-treino-link', 'edit-tr-link']);
+      // Converte automaticamente para MAIÚSCULAS tudo o que for digitado em campos de texto e textarea (exceto senhas e links)
+      const linkFieldIds = new Set(['reg-material', 'cad-treino-link', 'edit-tr-link', 'oc-evidencia-link']);
       document.addEventListener('input', (ev) => {
         const el = ev.target;
-        if (!el || el.tagName !== 'INPUT' || el.type !== 'text') return;
-        if (linkFieldIds.has(el.id)) return;
+        if (!el) return;
+        const isTextInput = el.tagName === 'INPUT' && el.type === 'text' && !linkFieldIds.has(el.id);
+        const isTextarea = el.tagName === 'TEXTAREA';
+        if (!isTextInput && !isTextarea) return;
+
         const start = el.selectionStart;
         const end = el.selectionEnd;
         const upperVal = el.value.toUpperCase();
@@ -2550,9 +3699,12 @@
       }
       const regDate = document.getElementById('reg-data');
       if (regDate) regDate.value = getRelativeDateISO(0);
+      const ocDate = document.getElementById('oc-data');
+      if (ocDate) ocDate.value = getRelativeDateISO(0);
 
       await initStorage();
-      document.getElementById('login-username').focus();
+      applyRolePermissionsUI();
+      showPortalHub();
     });
   </script>
 </body>
